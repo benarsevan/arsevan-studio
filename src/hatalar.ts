@@ -44,6 +44,14 @@ export const HATALAR = {
   'ARS-705': ['Diskte yeterli yer kalmadı.', 'Kaydın duruyor. En az 1 GB boş yer aç ve yeniden dene veya ne dediğini kutuya kendin yaz.'],
   'ARS-706': ['Seste söz duyulmadı.', 'Kaydını dinle. Konuşman duyuluyorsa ne dediğini kutuya kendin yaz.'],
   'ARS-707': ['Başka bir ses yazıya dökülüyor.', 'Onun bitmesini bekle, sonra yeniden dene.'],
+  'ARS-801': ['ChatGPT’ye bağlı değilsin.', 'Yukarıdaki Bağlantılar’a gir, "ChatGPT ile devam et"e bas.'],
+  'ARS-802': ['Giriş tamamlanmadı.', 'Yeniden dene. Açılan sayfada hesabına gir ve izin ver, sonra buraya dön.'],
+  'ARS-803': ['ChatGPT planın burada kullanılamıyor.', 'Bağlantılar’dan yeniden bağlan ve plan kullanımına izin ver. Yine olmazsa başka bir ChatGPT hesabıyla dene.'],
+  'ARS-804': ['ChatGPT kullanım sınırına ulaştın.', '"Kullanımı yönet"e bas ve ne kadar kaldığına bak. Yazdıkların duruyor, sınır açılınca kaldığın yerden devam edersin.'],
+  'ARS-805': ['Cevap gelmedi.', 'İnternetini kontrol et, sonra "Yeniden dene"ye bas. Yaptıkların duruyor.'],
+  'ARS-806': ['Bu servise bağlanılamadı.', 'Biraz sonra yeniden dene. Kendin eklediysen adresini kontrol et.'],
+  'ARS-807': ['Servisin girişi kapanmış.', 'Yukarıdaki Bağlantılar’a gir, servisi yeniden bağla.'],
+  'ARS-808': ['Yardımcın hâlâ çalışıyor.', 'Bitmesini bekle veya "Durdur"a bas.'],
 } as const satisfies Record<string, readonly [string, string]>;
 export type HataKodu = keyof typeof HATALAR;
 

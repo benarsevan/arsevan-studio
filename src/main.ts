@@ -5,33 +5,36 @@ import { api, type TaslakOzeti } from './api.ts';
 import { canliKur } from './canli.ts';
 import { odaCiz } from './cizim/index.ts';
 import { dugme, h } from './dom.ts';
-import { adresYaz, bosProje, Durum, KARAKTERIM, VIDEOLARIM } from './durum.ts';
+import { adresYaz, BAGLANTILAR, bosProje, Durum, KARAKTERIM, VIDEOLARIM } from './durum.ts';
 import { anlatEkrani, kaydediliyor } from './ekranlar/anlat.ts';
 import { kahramanEkrani, kahramanResmi, kisileriAl } from './ekranlar/kahraman.ts';
 import { adimKutusuKur } from './ekranlar/adimKutusu.ts';
 import { adimiBil, ikiYolMu, kendiYapiyor, yardimciActi, yardimciGeldi, yardimciKoydu, yardimciMi, yardimciylaMi, yoldanCik, yolSec } from './ekranlar/ikiYol.ts';
+import { baglantilarKur } from './ekranlar/baglantilar.ts';
 import { karakterimKur } from './ekranlar/karakterim.ts';
 import { agizda, agizsiz, kendiAyarla, kendiKapat } from './ekranlar/kendi.ts';
 import { kuklaMi } from './kahramanlar.ts';
 import { type Baglam, geriSil, hataKutusu, type Panel } from './ekranlar/ortak.ts';
+import { sohbetKur } from './ekranlar/sohbet.ts';
 import { sonVideoAl, uretiliyor, videoGeldi, uretimiBirak, uretimSozu, videoEkrani } from './ekranlar/video.ts';
-import { type Sayfa, ustKur } from './ekranlar/ust.ts';
+import { type Sayfa, type SekmeAdi, ustKur } from './ekranlar/ust.ts';
 import { videolarimKur } from './ekranlar/videolarim.ts';
 import { ajanGeldi } from './ekranlar/yaptir.ts';
 import { yerEkrani } from './ekranlar/yer.ts';
 import type { Proje } from './ortak.ts';
 import { Oynatici } from './sahne/oynatici.ts';
+import { yardimci } from './yardimci.ts';
 
 const KUR: ((b: Baglam) => Panel)[] = [kahramanEkrani, yerEkrani, anlatEkrani, videoEkrani];
 const d = new Durum(), o = new Oynatici(d), oda = h('canvas', { sinif: 'oda', 'aria-hidden': 'true' }), ustu = h('div', { sinif: 'ustu' }), dur = dugme('Durdur', () => o.dur(), 'orta dur', { hidden: true }), hazirlik = h('p', { sinif: 'hazirlik', role: 'status', hidden: true }, 'Karakter hazırlanıyor…'), telefon = h('div', { sinif: 'telefon' }, o.tuval, hazirlik, ustu, dur), kayit = h('div', { sinif: 'kayitHali', role: 'status' }), kagit = h('main', { sinif: 'kagit', 'aria-labelledby': 'baslik' }), devam = h('div', { sinif: 'devam' });
 let cikislar: (() => void)[] = [], kayitta = 0, /** ekranın en son değiştiği an */ degisti = -1e9, geri: (() => void) | null = null, /** tarayıcı geçmişinde bu sayfanın üstünde bir basamak var mı */ basamak = false, /** kişinin daha hiç videosu yok */ ilk = false;
 const b: Baglam = {
-  d, o, sahne: 0, ekran: 0, devam, ilkGelis: () => ilk && !d.proje.id, karakterim: () => { location.hash = KARAKTERIM; }, cikista: (is) => cikislar.push(is), tazele: () => ciz(false), lamba: (acik) => { kayitta = acik ? 1 : 0; yerles(); }, telefon: (x) => ustu.replaceChildren(...(x ? [x] : [])), yeni: () => { ilk = false; yardimciActi(false); canli.ayrildi(d.proje.id); void ac(bosProje()).catch(goster); }, ayniKarakterle: () => void ayniKarakterle().catch(goster), ac: async (p, ekran) => { ilk = false; yardimciActi(false); canli.ayrildi(d.proje.id); await ac(p, ekran); }, kayit: (p) => bas(p, false),
+  d, o, sahne: 0, ekran: 0, devam, ilkGelis: () => ilk && !d.proje.id, karakterim: () => { location.hash = KARAKTERIM; }, sohbet: () => sohbet.ac(), cikista: (is) => cikislar.push(is), tazele: () => ciz(false), lamba: (acik) => { kayitta = acik ? 1 : 0; yerles(); }, telefon: (x) => ustu.replaceChildren(...(x ? [x] : [])), yeni: () => { ilk = false; yardimciActi(false); canli.ayrildi(d.proje.id); void ac(bosProje()).catch(goster); }, ayniKarakterle: () => void ayniKarakterle().catch(goster), ac: async (p, ekran) => { ilk = false; yardimciActi(false); canli.ayrildi(d.proje.id); await ac(p, ekran); }, kayit: (p) => bas(p, false),
   git: (n) => { if (n === b.ekran) { ciz(true); return; } o.dur(); kendiKapat(); geriSil(); d.not = ''; karakterHaberi(); b.ekran = n; if (d.proje.id || d.hal === 'bekliyor') d.degistir((p) => { p.adim = n; }); else d.proje.adim = n; ciz(true); },
 };
 
 /** Odayı çizer, büyük ekranın ve kâğıdın yerini odadan alır. */
-function yerles() { const pay = ust.yer.offsetHeight, en = innerWidth, boy = innerHeight - pay, z = Math.min(2, devicePixelRatio || 1); oda.width = en * z; oda.height = boy * z; const c = oda.getContext('2d')!; c.scale(z, z); const y = odaCiz(c, en, boy, { kayit: kayitta, timeMs: 0 }); for (const [e, k] of [[telefon, y.ekran], [kagit, y.kagit]] as const) Object.assign(e.style, { left: `${k.x}px`, top: `${k.y + pay}px`, width: `${k.en}px`, height: `${k.boy}px` }); golgele(); }
+function yerles() { const pay = ust.yer.offsetHeight, en = innerWidth, boy = innerHeight - pay, z = Math.min(2, devicePixelRatio || 1); oda.width = en * z; oda.height = boy * z; const c = oda.getContext('2d')!; c.scale(z, z); const y = odaCiz(c, en, boy, { kayit: kayitta, timeMs: 0 }); for (const [e, k] of [[telefon, y.ekran], [kagit, y.kagit], [sohbet.yer, y.kagit]] as const) Object.assign(e.style, { left: `${k.x}px`, top: `${k.y + pay}px`, width: `${k.en}px`, height: `${k.boy}px` }); golgele(); }
 /** Altta görünmeyen içerik varsa alt kenar solar; kullanıcı devamı olduğunu görür. */
 function golgele() { const i = kagit.querySelector('.icerik'); i?.classList.toggle('devami', i.scrollHeight - i.clientHeight - i.scrollTop > 6); }
 /** Ekranı kâğıda yazar. yeni: ekran değişti, başlık okunur ve klavye oradan devam eder. */
@@ -40,7 +43,7 @@ function bas(p: Panel, yeni: boolean) {
   const n = b.ekran, etkin = document.activeElement as HTMLInputElement | null, odak = etkin?.closest('.kagit') ? { ad: etkin.textContent, deger: etkin.value, /** yazı imlecinin yeri */ imlec: etkin.matches('textarea, input') && etkin.selectionStart !== null ? ([etkin.selectionStart, etkin.selectionEnd] as const) : null } : null, eskiBaslik = kagit.querySelector('h1')?.textContent, baslikYazisi = p.baslik ?? EKRANLAR[n]!.baslik, baslik = h('h1', { id: 'baslik', tabindex: -1 }, baslikYazisi), kaydirma = kagit.querySelector('.icerik')?.scrollTop ?? 0, acik = [...kagit.querySelectorAll('details[open] > summary')].map((x) => x.textContent), farkli = yeni || eskiBaslik !== baslikYazisi;
   geri = p.geri === null ? null : p.geri ?? (n > 0 ? () => b.git(n - 1) : null); if (geri && !basamak && !sayfa()) { history.pushState({ basamak: true }, '', location.href); basamak = true; }
   kagit.replaceChildren(h('header', {}, baslik, p.sag ?? h('p', { sinif: 'adim sayac' }, h('strong', {}, `${n + 1}/${EKRANLAR.length}`), ` ${EKRANLAR[n]!.kisa}`)), haberYeri, isYeri, h('div', { sinif: `icerik${p.ikili ? ' ikili' : ''}`, onscroll: golgele }, ...([d.not && h('p', { sinif: 'uyari', role: 'status' }, d.not), ...p.govde].filter((x) => !!x) as Node[])), kayit, h('footer', {}, geri && dugme('Geri', geri, 'sade'), h('span', { sinif: 'bosluk' }), ...(p.yan ?? []).filter((x) => !!x), p.ana)); isiYaz(); golgele(); adim.tazele();
-  if (farkli) { if (eskiBaslik) degisti = performance.now(); baslik.focus({ preventScroll: true }); return; }
+  if (farkli) { if (eskiBaslik) degisti = performance.now(); if (!sohbet.acik()) baslik.focus({ preventScroll: true }); return; }
   for (const s of kagit.querySelectorAll('details > summary')) if (acik.includes(s.textContent)) { const k = s.parentElement!; k.dataset.eski = '1'; k.setAttribute('open', ''); } kagit.querySelector('.icerik')!.scrollTop = kaydirma; golgele();
   if (odak) { const y = [...kagit.querySelectorAll<HTMLInputElement>('button,input,textarea,a,summary')].find((x) => x.textContent === odak.ad && (x.value ?? '') === (odak.deger ?? '')); (y ?? baslik).focus({ preventScroll: true }); if (y && odak.imlec) y.setSelectionRange(...odak.imlec); }
 }
@@ -63,7 +66,7 @@ async function ayniKarakterle() {
 /** Karakter ilk kez hazır olunca kişi yerini öğrenir. İlk bakışta yalnız var olanlar tanınır. */
 let tanidik: Set<string> | null = null, bakilanCizim = '';
 async function yeniKarakter(): Promise<void> {
-  const l = (await api.karakterler().catch(() => null))?.filter(({ cizim: c, kukla }) => c.tur !== 'hazir' && (kukla || c.tur !== 'tek' || !!c.agiz)); if (!l) return; const yeni = tanidik && l.find((k) => !tanidik!.has(k.id)); tanidik = new Set(l.map((k) => k.id));
+  const l = (await api.karakterler().catch(() => null))?.filter(({ cizim: c, kukla }) => c.tur !== 'hazir' && (kukla || c.tur !== 'tek' || !!c.agiz)); if (!l) return; const yeni = tanidik && l.find((k) => !tanidik!.has(k.id)); tanidik = new Set(l.map((k) => k.id)); karakterAdi = l.find((k) => k.ad)?.ad ?? '';
   /* yapay zekânın ekranı bunu kendisi söyler */ if (yeni && !karakterim.acik() && !(b.ekran === 0 && yardimciMi(b))) haberYeri.replaceChildren(h('span', { sinif: 'karakterHaberi' }, `${yeni.ad || 'Karakterin'} hazır, Karakterim’de duruyor. `, dugme('Göster', () => { haberYeri.replaceChildren(); b.karakterim(); }, 'sade')));
 }
 /** Haber bir sonraki ekranda da durur, onun ardından kalkar. */
@@ -85,7 +88,7 @@ d.addEventListener('kayit', () => { if (d.hal === 'kaydedildi') { void adimAl();
 /* yapay zekânın çizdiği gelirken altta hazır karakter görünmesin */
 d.addEventListener('karakter', () => { hazirlik.hidden = !d.hazirlaniyor; hazirlik.classList.toggle('yerTutucu', yardimciMi(b)); });
 d.addEventListener('degisti', () => { if (d.proje.id) devam.querySelector('.taslak')?.remove(); });
-addEventListener('ajan', (e) => { if (yardimciGeldi(b) && b.ekran === 0) { haberYeri.replaceChildren(); ciz(false); } else if ((e as CustomEvent<boolean>).detail && !(b.ekran === 0 && yardimciMi(b))) haberYeri.replaceChildren(h('span', {}, 'Yapay zekân bağlandı. Oradan devam et, yaptıkları burada görünür.')); adim.tazele(); });
+addEventListener('ajan', (e) => { if (yardimciGeldi(b) && b.ekran === 0) { haberYeri.replaceChildren(); ciz(false); } else if ((e as CustomEvent<boolean>).detail && !yardimci.calisiyor && !(b.ekran === 0 && yardimciMi(b))) haberYeri.replaceChildren(h('span', {}, 'Yapay zekân bağlandı. Oradan devam et, yaptıkları burada görünür.')); adim.tazele(); });
 o.addEventListener('hal', () => { dur.hidden = !o.oynuyor; }); addEventListener('uretim', () => { isiYaz(); adim.tazele(); if (!uretiliyor()) { void adimAl(); videolarim.tazele(); } });
 addEventListener('resize', yerles); addEventListener('pagehide', () => { uretimiBirak(); for (const c of cikislar.splice(0)) c(); d.kapanirken(); }); addEventListener('beforeunload', (e) => { if (uretiliyor() || kaydediliyor() || d.riskli) e.preventDefault(); });
 // Çift tıklamanın ikinci tıkı yeni açılan ekrandaki düğmeye değmesin
@@ -98,15 +101,16 @@ addEventListener('hashchange', () => { const id = location.hash.slice(1), y = SA
 addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => e.preventDefault());   // kutunun dışına bırakılan dosya sayfayı kapatmasın
 
 /** Adres satırındaki "#karakterim" ve "#videolarim" o sekmeyi açar; tarayıcının geri düğmesi videoya döndürür. */
-const sayfa = (): Sayfa | undefined => Object.values(SAYFALAR).find((x) => x.acik()), sayfaKapat = () => { sayfa()?.kapat(); ust.yaz('videom'); }, sayfaAc = (y: Sayfa) => { if (y.acik()) return; o.dur(); sayfa()?.kapat(); y.ac(); ust.yaz(y === karakterim ? 'karakterim' : 'videolarim'); adim.tazele(); };
+const sayfa = (): Sayfa | undefined => Object.values(SAYFALAR).find((x) => x.acik()), sayfaKapat = () => { sayfa()?.kapat(); ust.yaz('videom'); }, sayfaAc = (y: Sayfa) => { if (y.acik()) return; o.dur(); sayfa()?.kapat(); y.ac(); ust.yaz(Object.entries(SAYFALAR).find(([, x]) => x === y)![0] as SekmeAdi); adim.tazele(); };
 const videoyaDon = () => { if (!sayfa()) return; if (location.hash.slice(1) in SAYFALAR) history.replaceState({ taban: true }, '', d.proje.id ? `#${d.proje.id}` : location.pathname); basamak = false; sayfaKapat(); ciz(true); };
 const karakterim = karakterimKur({ proje: () => d.proje, videoda: (k) => d.degistir((p) => { p.karakter.ad = k.ad; p.karakter.ayar = k.ayar; }), ac: async (p) => { yardimciActi(false); canli.ayrildi(d.proje.id); await ac(p, 1); videoyaDon(); }, ekle: () => { yolSec(true); videoyaDon(); b.git(0); kendiAyarla(b); b.tazele(); } });
-const videolarim = videolarimKur({ ac: async (id, ekran) => { await kisiAcar(id, ekran); videoyaDon(); }, yeni: () => { b.yeni(); videoyaDon(); } }), SAYFALAR: Record<string, Sayfa> = { [KARAKTERIM]: karakterim, [VIDEOLARIM]: videolarim };
-const adim = adimKutusuKur({ ekran: () => (sayfa() ? null : b.ekran), git: (n) => { videoyaDon(); b.git(n); if (n === 0 && agizsiz(d.proje.cizim)) { kendiAyarla(b); b.tazele(); } }, uretiliyor, agizda: () => !sayfa() && b.ekran === 0 && agizda(), secimde: () => ikiYolMu(b) || (!sayfa() && b.ekran === 0 && yardimciMi(b)), bagli: yardimciylaMi, kendi: kendiYapiyor, kalan: () => { const l = d.proje.sahneler, n = l.filter((x) => !x.ses).length; return n < l.length ? n : 0; } }), ust = ustKur(adim.yer, (s) => { if (s === 'videom') videoyaDon(); else location.hash = s; }, () => yerles());
+const videolarim = videolarimKur({ ac: async (id, ekran) => { await kisiAcar(id, ekran); videoyaDon(); }, yeni: () => { b.yeni(); videoyaDon(); } }), baglantilar = baglantilarKur({ sohbet: () => { videoyaDon(); sohbet.ac(); } }), SAYFALAR: Record<string, Sayfa> = { [KARAKTERIM]: karakterim, [VIDEOLARIM]: videolarim, [BAGLANTILAR]: baglantilar };
+let karakterAdi = ''; const sohbet = sohbetKur({ karakter: () => karakterAdi, degisti: () => { kagit.inert = sohbet.acik(); if (!sohbet.acik()) kagit.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); adim.tazele(); } }); yardimci.addEventListener('degisti', () => adim.tazele());
+const adim = adimKutusuKur({ ekran: () => (sayfa() ? null : b.ekran), git: (n) => { videoyaDon(); b.git(n); if (n === 0 && agizsiz(d.proje.cizim)) { kendiAyarla(b); b.tazele(); } }, uretiliyor, agizda: () => !sayfa() && b.ekran === 0 && agizda(), secimde: () => ikiYolMu(b) || (!sayfa() && b.ekran === 0 && yardimciMi(b)), bagli: yardimciylaMi, kendi: () => kendiYapiyor() && !yardimci.chatgpt.bagli, iceride: () => yardimci.chatgpt.bagli, sohbette: () => !sayfa() && sohbet.acik(), sohbet: (soz) => { videoyaDon(); sohbet.ac(soz); }, kalan: () => { const l = d.proje.sahneler, n = l.filter((x) => !x.ses).length; return n < l.length ? n : 0; } }), ust = ustKur(adim.yer, (s) => { if (s === 'videom') videoyaDon(); else location.hash = s; }, () => yerles());
 const canli = canliKur({
-  d, ekran: () => b.ekran, mesgul: () => uretiliyor() || kaydediliyor() || o.oynuyor || !!document.querySelector('dialog[open]') || [...document.querySelectorAll('video')].some((v) => !v.paused && !v.ended), ac: (p, ekran) => { yardimciActi(true); return ac(p, ekran).catch(goster); }, video: async (id) => { await videoGeldi(id); videolarim.tazele(); }, one: videoyaDon, karakter: () => { karakterim.tazele(); if (b.ekran === 0) kisileriAl(b); void yeniKarakter(); }, ajan: ajanGeldi, yardimci: yardimciKoydu, adim: () => void adimAl(), yaz: (...x) => haberYeri.replaceChildren(...x),
+  d, ekran: () => b.ekran, mesgul: () => uretiliyor() || kaydediliyor() || o.oynuyor || !!document.querySelector('dialog[open]') || [...document.querySelectorAll('video')].some((v) => !v.paused && !v.ended), ac: (p, ekran) => { yardimciActi(true); return ac(p, ekran).catch(goster); }, video: async (id) => { await videoGeldi(id); videolarim.tazele(); }, one: videoyaDon, karakter: () => { karakterim.tazele(); if (b.ekran === 0) kisileriAl(b); void yeniKarakter(); }, ajan: ajanGeldi, sohbet: (v) => yardimci.geldi(v), baglanti: (v) => void yardimci.baglandi(v), /* kayıt ve video ekranında iş kişidedir; sohbet onun önünden çekilir */ cagirdi: (n) => { if (n >= 2) sohbet.kapat(); }, yardimci: yardimciKoydu, adim: () => void adimAl(), yaz: (...x) => haberYeri.replaceChildren(...x),
   ciz: (n) => { if (n === b.ekran) { ciz(false); return; } o.dur(); kendiKapat(); geriSil(); b.ekran = n; ciz(true); },
 });
 
-o.tuval.setAttribute('role', 'img'); o.tuval.setAttribute('aria-label', 'Karakterinin canlı sahnesi'); document.getElementById('kok')!.replaceChildren(ust.yer, oda, telefon, kagit, karakterim.yer, videolarim.yer); ust.yaz('videom'); basamak = !!history.state?.basamak; if (!basamak) history.replaceState({ taban: true }, '', location.href); yerles(); void document.fonts.ready.then(yerles);
-void (async () => { const hash = location.hash.slice(1), y = SAYFALAR[hash], id = y ? '' : hash; const l = await api.taslaklar().catch(() => null); ilk = !!l && !l.some((t) => t.dolu); const an = api.durum().then((x) => x.ajanAn, () => 0); void yeniKarakter(); if (y) sayfaAc(y); try { await ac(id ? await api.ac(id) : bosProje()); } catch (x) { await ac(bosProje()); goster(x); } ajanGeldi(await an); })();
+o.tuval.setAttribute('role', 'img'); o.tuval.setAttribute('aria-label', 'Karakterinin canlı sahnesi'); document.getElementById('kok')!.replaceChildren(ust.yer, oda, telefon, kagit, sohbet.yer, karakterim.yer, videolarim.yer, baglantilar.yer); ust.yaz('videom'); basamak = !!history.state?.basamak; if (!basamak) history.replaceState({ taban: true }, '', location.href); yerles(); void document.fonts.ready.then(yerles);
+void (async () => { const hash = location.hash.slice(1), y = SAYFALAR[hash], id = y ? '' : hash; const l = await api.taslaklar().catch(() => null); ilk = !!l && !l.some((t) => t.dolu); const an = api.durum().then((x) => x.ajanAn, () => 0); void yeniKarakter(); yardimci.al().catch(() => undefined); if (y) sayfaAc(y); try { await ac(id ? await api.ac(id) : bosProje()); } catch (x) { await ac(bosProje()); goster(x); } ajanGeldi(await an); })();

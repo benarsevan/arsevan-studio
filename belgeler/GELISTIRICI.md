@@ -58,6 +58,25 @@ studio.cmd → studio.mjs ── istek dosyası ──→ sunucu/ajan.ts ──�
 - Sunucu, komutta verilen dosyayı yalnız bu klasörün içinden okur. Kontrol resmini `calisma`, videoyu `videolar` klasörüne yazar.
 - Özel sahneler `sahneler` klasöründedir, biçimi `sahneler/OKU.md` dosyasında yazar. `sunucu/sahne.ts` saat, rastgele sayı ve sayfa nesnelerini kullanan dosyayı nedenini söyleyerek geri çevirir. Bu denetim hatayı önler, kötü niyetli kodu durdurmaz.
 
+## Yardımcı ve bağlantılar nasıl çalışır?
+
+Sohbete yazılan söz nasıl işe dönüşür?
+
+```
+src/ekranlar/sohbet.ts → sunucu/yardimci/sohbet.ts ──→ ChatGPT (sunucu/baglanti/chatgpt.ts)
+                              ↑                          │ araç çağrısı
+                              └── sonuç ←── yerel.ts: studio.mjs komutları, bu klasördeki dosyalar
+                                       ←── uzak.ts: bağlı servisler (MCP), önce kişinin onayı
+```
+
+- Yardımcı, `AGENTS.md` ve `CIZIM.md` dosyalarını dışarıdaki ajan gibi okur ve aynı komutları kullanır. Yeni bir komut iki yolda da çalışır.
+- Giriş kişinin tarayıcısında olur (OAuth, PKCE). Dönüş `127.0.0.1` üstünde 5291-5294 kapılarından birine gelir. Giriş izinleri `baglantilar.json`, sohbet `sohbet.json` dosyasındadır, ikisi de kayıt klasöründe durur. İzinler tarayıcı sayfasına ve günlüğe gitmez.
+- Kayıt kabul etmeyen servis programı `belgeler/arsevan-studio.json` dosyasından tanır. Dosya `https://arsevan.studio/baglanti/arsevan-studio.json` adresinde yayımlanır. Kapıları veya adresi değiştirirsen ikisini birlikte güncelle.
+- Servis adresi yalnız `https` olur ve ev ağına bakamaz (`ag.ts`).
+- Servisin "yalnız okur" dediği araç, listemizdeki servislerde sorulmadan çalışır. Kişinin kendi eklediği serviste ilk kullanımda sorulur. Öbür her araç her seferinde kişinin onayını bekler.
+- Yapay zekânın yazdığı `.mjs` çizimi Node'da hiç çalışmaz. `acilis/kutu.mjs` dosyayı ve istediği dosyaları okur, görünmeyen sayfa onları kapalı bir kutuda çalıştırır (`sunucu/cizimKutusu.ts`). Sınırı tarayıcı koyar: ayrı köken (`sandbox`), her isteği kapatan CSP ve ayrı bir Worker. Node'un `--permission` seçeneği ve `node:vm` denendi, ikisinden de internete çıkan yol bulundu, onlara dönme.
+- Yeni bir hazır servis `servisler.ts` içindeki `BILINEN` listesine, simgesi `src/ekranlar/simge.ts` dosyasına eklenir.
+
 ## Komutlar
 
 | Komut | İş |

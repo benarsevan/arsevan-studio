@@ -63,6 +63,10 @@ Programın odası (`src/cizim/paket/`), arayüzün mürekkep çizgileri (`src/ci
 
 `src/rig/paket/` ayrı hazırlanan karakter motoru 1.0.0 paketidir. Bu proje için yazıldı; üçüncü taraf kod ve npm paketi içermez. İki paket de programla aynı MIT lisansındadır.
 
+## Servis simgeleri
+
+"Bağlantılar" sayfasındaki servis simgelerinin çizgileri (`src/ekranlar/simge.ts`) [LobeHub Icons](https://github.com/lobehub/lobe-icons) 1.107.0 paketinden alındı. Paket MIT lisanslıdır, Copyright (c) 2023 LobeHub. Simgeler kendi şirketlerinin markasıdır, burada yalnız hangi servisin bağlandığını gösterir.
+
 ## Geliştirme ve derleme paketleri
 
 | Paket | Sürüm | Lisans |

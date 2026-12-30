@@ -5,10 +5,11 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import { dirname } from 'node:path';
+import type { SohbetHaberi } from './yardimci/tur.ts';
 
 /** degisti: komut bu videoyu kaydetti. ac: kişi bu videoyu görsün. video: yeni video hazır. */
 export interface Degisim { taslak: string; guncel: string }
-export type Haber = { tur: 'merhaba'; /** derlenen sayfanın kimliği; değiştiyse açık sekme kendini yeniler */ surum: string; son: Degisim | null } | ({ tur: 'degisti' } & Degisim) | { tur: 'ac' | 'video'; taslak: string } | { tur: 'goster' } | { tur: 'birak' } | { /** karakter listesi değişti */ tur: 'karakter' } | { /** klasöre çizim geldi; sayfa sıradaki adımı yeniden sorar */ tur: 'adim' } | { /** yapay zekâ bir komut yazdı, demek ki bu klasörde çalışıyor */ tur: 'ajan' };
+export type Haber = { tur: 'merhaba'; /** derlenen sayfanın kimliği; değiştiyse açık sekme kendini yeniler */ surum: string; son: Degisim | null } | ({ tur: 'degisti' } & Degisim) | { tur: 'ac' | 'video'; taslak: string } | { tur: 'goster' } | { tur: 'birak' } | { /** karakter listesi değişti */ tur: 'karakter' } | { /** klasöre çizim geldi; sayfa sıradaki adımı yeniden sorar */ tur: 'adim' } | { /** yapay zekâ bir komut yazdı, demek ki bu klasörde çalışıyor */ tur: 'ajan' } | { /** bir hesap bağlandı, bağlanamadı veya ayrıldı */ tur: 'baglanti'; id: string; hata?: { kod: string; ayrinti: string } } | ({ /** programın içindeki sohbet */ tur: 'sohbet' } & SohbetHaberi);
 /** Sayfaya giden haber. onde: başka videoya geçecek sekme bu; öbürleri yalnız gösterdiği videoyu tazeler. */
 export type SayfaHaberi = Haber & { onde: boolean };
 

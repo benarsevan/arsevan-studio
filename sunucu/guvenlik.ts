@@ -6,7 +6,7 @@ import { ArsHata } from '../src/hatalar.ts';
 /** Her açılışta değişen belirteç; sayfanın içine yazılır, başka site okuyamaz. */
 export const BELIRTEC = randomBytes(24).toString('hex');
 export const BELIRTEC_BASLIGI = 'x-arsevan-belirtec';
-export const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+export const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 export function basliklar(y: ServerResponse) { y.setHeader('X-Content-Type-Options', 'nosniff'); y.setHeader('Referrer-Policy', 'no-referrer'); y.setHeader('Cross-Origin-Resource-Policy', 'same-origin'); y.setHeader('Cross-Origin-Opener-Policy', 'same-origin'); y.setHeader('X-Frame-Options', 'DENY'); }
 /** Host denetimi, başka bir alan adının 127.0.0.1'e yönlendirilmesini durdurur. */
 export function hostDenetle(i: IncomingMessage, port: number) { if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(i.headers.host ?? '')) throw new ArsHata('ARS-104'); }

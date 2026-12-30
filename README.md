@@ -13,13 +13,13 @@ Başından geçen bir olayı kendi sesinle anlatırsın. Program sesini, bir çi
 <tr><th width="50%">Yapay zekâm yapsın</th><th width="50%">Kendim yapacağım</th></tr>
 <tr><td valign="top">
 
-Karakterin senin anlattığın gibi çizilir. Yürür, konuşur, göz kırpar, eşya tutar. Hikâyenin geçtiği yer ve eşyalar da çizilir. ChatGPT, Claude veya Gemini hesabı ister.
+Karakterin senin anlattığın gibi çizilir. Yürür, konuşur, göz kırpar, eşya tutar. Hikâyenin geçtiği yer ve eşyalar da çizilir. ChatGPT hesabı ister.
 
 1. [ZIP'i indir](https://github.com/benarsevan/arsevan-studio/releases/latest/download/Arsevan-Studio.zip), "Tümünü ayıkla" de.
-2. `Arsevan-Studio` dosyasına bir kez çift tıkla. Siyah pencere açık kalsın.
-3. ChatGPT'nin Windows uygulamasını aç. Sol üstteki menüden **Codex**'i seç (kısayolu Alt+3).
-4. Ctrl+O'ya bas, içinde `Arsevan-Studio` dosyası olan klasörü seç.
-5. Aşağıdaki mesajı yapıştır, noktalı yere ne anlatmak istediğini yaz.
+2. `Arsevan-Studio` dosyasına çift tıkla.
+3. Açılan sayfada "Yapay zekâm yapsın"a, sonra "ChatGPT ile devam et"e bas.
+4. Açılan sekmede hesabına gir ve izin ver, sonra programın sayfasına dön.
+5. Ne anlatmak istediğini yaz.
 6. Karakterini seç ve adını koy, metnini onayla, sesini kaydet. Gerisini o yapar.
 
 </td><td valign="top">
@@ -36,7 +36,25 @@ Hazır bir karakter veya kendi resmin konuşur. Hesap gerekmez.
 </td></tr>
 </table>
 
-Yapay zekâya yapıştıracağın mesaj:
+Karakterin nasıl biri olsun istiyorsan sohbete yaz: "Kısa boylu, gözlüklü bir bakkal teyze olsun." Yazmazsan çizmeden önce sana sorar. Eski karakterinle devam edeceksen adını yaz: "Karakterim yine Cemal olsun." Sonucu beğenmezsen "termosu daha geç çıkarsın" gibi düz bir cümle yeter.
+
+Yardımcın kendi ChatGPT planını kullanır. Sınıra gelirsen program söyler, sınır açılınca kaldığın yerden devam edersin. Ücretsiz ChatGPT hesabıyla henüz denemedik.
+
+### Müzik, ses ve resim servisleri
+
+"Bağlantılar" sekmesinde Suno, ElevenLabs ve Higgsfield durur. İstediğinin yanındaki "Bağla"ya bas, açılan sekmede o servisin hesabına gir. Sonra sohbete "arkaya neşeli bir müzik koy" gibi yazman yeter. Bunlar isteğe bağlıdır, bağlamadan da video yaparsın.
+
+Servis bir şey üretmeden veya hesabında bir şeyi değiştirmeden önce program her seferinde sorar. "Evet, yap" demeden iş başlamaz, kredin harcanmaz. "Bağlantıyı kes" ile istediğin zaman çıkarsın.
+
+Listede olmayan bir servisi de ekleyebilirsin. "Başka servis ekle"ye bas ve servisin yardım sayfasındaki MCP adresini yapıştır.
+
+### Başka bir yapay zekâ uygulaması kullanıyorsan
+
+Claude Code, Gemini CLI veya ChatGPT'nin Windows uygulaması da aynı işi yapar. ChatGPT'nin uygulamasında adımlar şöyledir:
+
+1. Sol üstteki menüden **Codex**'i seç (kısayolu Alt+3).
+2. Ctrl+O'ya bas, içinde `Arsevan-Studio` dosyası olan klasörü seç.
+3. Aşağıdaki mesajı yapıştır, noktalı yere ne anlatmak istediğini yaz.
 
 ```
 Bu klasördeki AGENTS.md dosyasını oku ve benimle bir video yap. Kod bilmiyorum, beni adım adım yönlendir.
@@ -45,9 +63,7 @@ Videonun konusu: ...
 AGENTS.md dosyasını göremiyorsan başka bir şey yapma. Bana Codex'e geçip Ctrl+O ile klasörü açmamı söyle.
 ```
 
-Programın sayfasındaki "Yapay zekâm yapsın" düğmesi de bu adımları gösterir. Klasörün yolunu ve mesajı oradan tek tıkla kopyalarsın.
-
-Karakterin nasıl biri olsun istiyorsan onu da yaz: "Kısa boylu, gözlüklü bir bakkal teyze olsun." Yazmazsan çizmeden önce sana sorar. Eski karakterinle devam edeceksen ikinci satırı sil, yerine adını yaz: "Karakterim yine Cemal olsun." Sonucu beğenmezsen "termosu daha geç çıkarsın" gibi düz bir cümle yeter.
+"Yapay zekâm yapsın" penceresinin altındaki "Bilgisayarımdaki uygulamayla yapacağım" yazısı da bu adımları gösterir. Klasörün yolunu ve mesajı oradan tek tıkla kopyalarsın.
 
 **"AGENTS.md dosyasına erişemedim" derse** ChatGPT normal sohbettedir, klasörünü göremez. Codex'e geç, klasörü aç ve mesajı yeniden yapıştır.
 
@@ -69,7 +85,7 @@ Yapay zekâya "karakterimin klasörünü hazırla" dersen `karakterler` klasör�
 - İlk açılışta internet, yaklaşık 160 MB iner. Sesini programa yazdırırsan bir kez 199 MB daha iner
 - Mikrofon veya hazır bir ses dosyası
 - Yaklaşık 1 GB boş yer. Kurulu hâli 0,5 GB tutar, kalanı videolarına yeter
-- ChatGPT, Claude veya Gemini hesabı, yalnız kendi karakterini çizdireceksen
+- ChatGPT hesabı, yalnız kendi karakterini çizdireceksen. Claude veya Gemini de kendi uygulamasıyla olur
 
 Windows'ta başka bir program kurman gerekmez. Python, Node.js veya video programı aranmaz, gerekenler ilk açılışta bu klasöre iner. Sayfa Chrome veya Edge'de çalışır, Edge Windows ile birlikte gelir.
 
@@ -139,7 +155,7 @@ Kim konuşsun? → Arkasında ne olsun? → Ne anlatsın? → Videon
 3. **Ne anlatsın?** "Kaydı başlat"a bas, konuş, "Bitir" de. 10-20 saniye yeter. Telefonundaki bir ses dosyasını da seçebilirsin (m4a, mp3, ogg, wav).
 4. **Videon.** Kamera hareketlerini program ayarlar. "Önce ekranda izle" ile bak, sonra "Videoyu yap"a bas ve sayfayı açık tut. Bitince "Videoyu indir" ile al.
 
-Sayfanın üstünde üç sekme vardır. "Videom" şu an yaptığın videodur. Karakterlerin "Karakterim"de, bütün videoların "Videolarım"da durur.
+Sayfanın üstünde dört sekme vardır. "Videom" şu an yaptığın videodur. Karakterlerin "Karakterim"de, bütün videoların "Videolarım"da durur. ChatGPT'yi ve öbür servisleri "Bağlantılar"dan yönetirsin.
 
 ### Sesin ve sözlerin
 
@@ -205,12 +221,12 @@ Gemini'nin çizdiği bir resimle henüz denemedik.
 - **Yapay zekân bu klasörde çalışıyorsa** program ona yazacağın mesajı verir. Mesajı kopyala, sohbete yapıştır. Metni önce sana gösterir, onaylayınca sayfana gelir.
 - **ChatGPT'nin sitesini kullanıyorsan** açılan penceredeki metni kopyala, siteye yapıştır. Cevabın tamamını kopyalayıp pencereye yapıştır, "Devam"a bas. Bölümleri oku, yanlış varsa düzelt, sonra "Videoma ekle"ye bas.
 
-Program sohbet hesabına bağlanmaz.
+ChatGPT'yi programa bağladıysan bunlara gerek yok, sohbette istemen yeter.
 
 ## Merak edilenler
 
 **Yapay zekâ bağlayacak mıyım?**
-Kendin yapıyorsan hayır. Hazır bir karakterle video yapmak için yapay zekâ, hesap veya anahtar gerekmez. Yapay zekân yapsın istersen ChatGPT’nin Windows uygulaması ve bir ChatGPT hesabı gerekir. Claude veya Gemini’nin klasör açabilen uygulaması da olur. Klasörle çalışma her ücretsiz hesapta açık olmayabilir.
+Kendin yapıyorsan hayır. Hazır bir karakterle video yapmak için yapay zekâ, hesap veya anahtar gerekmez. Yapay zekân yapsın istersen ChatGPT hesabınla programın içinden girersin, başka uygulama kurmazsın. Ücretsiz ChatGPT hesabıyla henüz denemedik. Claude veya Gemini’yi, klasör açabilen kendi uygulamasıyla kullanabilirsin.
 
 **Ekran kartım yeter mi?**
 Yeter. Ayrı bir ekran kartı gerekmez. Aşağıdaki ölçümü de ekran kartını kullanmadan yaptık.
@@ -228,8 +244,10 @@ Kendin yapıyorsan gerekmez. Sayfadaki Gemini anahtarı isteğe bağlıdır. O a
 
 - Program yalnız bu bilgisayardan açılır, ağdaki başka bir cihaz bağlanamaz.
 - Programı kendin kullanırken sesin, resmin ve videon bilgisayarından çıkmaz. Sesin de bu bilgisayarda yazıya dökülür. Program parçaları bir kez indirilir. Bunun dışında internete yalnız onayladığın Gemini isteği gider.
-- Videoyu ChatGPT'ye yaptırırsan ChatGPT ona yazdıklarını, sesinden çıkan yazıyı, çizimleri ve videodan alınan kareleri görür. Bu klasördeki öbür dosyaları da açabilir, o yüzden buraya videoyla ilgisi olmayan dosya koyma. Program ses dosyanı ChatGPT'ye göndermez. Claude ve Gemini için de aynısı geçerlidir.
-- Program çerez, sohbet oturumu veya abonelik bilgisi okumaz.
+- Videoyu ChatGPT'ye yaptırırsan ChatGPT ona yazdıklarını, sohbete eklediğin resimleri, sesinden çıkan yazıyı, çizimleri ve videodan alınan kareleri görür. Bu klasördeki öbür dosyaları da açabilir, o yüzden buraya videoyla ilgisi olmayan dosya koyma. Program ses dosyanı ChatGPT'ye göndermez. Claude ve Gemini için de aynısı geçerlidir.
+- Bağladığın bir servise yardımcının ondan istediği işin bilgisi gider. Üretim ve değişiklikten önce onay kutusu çıkar, giden bilginin tamamı orada yazar. Şarkı listene bakmak gibi yalnız okuyan işler sorulmadan yapılır.
+- Şifreni program görmez, hesabına ChatGPT'nin veya servisin kendi sayfasında girersin. Giriş izni ve sohbetin `%LOCALAPPDATA%\ArsevanStudio` klasöründe durur. Oradaki `baglantilar.json` dosyasını kimseye verme. "Bağlantıyı kes"e basınca izin silinir.
+- Program tarayıcındaki çerezleri ve açık oturumları okumaz.
 
 ## Bir sorun çıkarsa
 
