@@ -2,13 +2,14 @@
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
-import { join, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { isAbsolute, join, resolve } from 'node:path';
 import { KOK } from './ekran.mjs';
 
 /** Klasörün kısa kimliği. Yolun kendisi programın dışına verilmez. */
 export const kimlik = (yol) => { let y = resolve(yol); try { y = realpathSync.native(y); } catch { /* klasör daha açılmamış */ } return createHash('sha256').update(y.toLowerCase()).digest('hex').slice(0, 16); };
-/** Taslakların ve videoların durduğu klasör. Programın bütün kopyaları aynı yeri kullanır. */
-export const veriYolu = () => process.env.ARSEVAN_VERI || join(process.env.LOCALAPPDATA || KOK, 'ArsevanStudio');
+/** Taslakların ve videoların durduğu klasör. Programın bütün kopyaları aynı yeri kullanır. macOS'ta Library/Application Support, Linux'ta XDG_DATA_HOME, o yoksa veya tam yol değilse .local/share altındadır. */
+export const veriYolu = ({ platform = process.platform, env = process.env, ev = homedir } = {}) => env.ARSEVAN_VERI || join(platform === 'win32' ? env.LOCALAPPDATA || KOK : platform === 'darwin' ? join(ev(), 'Library', 'Application Support') : isAbsolute(env.XDG_DATA_HOME ?? '') ? env.XDG_DATA_HOME : join(ev(), '.local', 'share'), 'ArsevanStudio');
 const BORU = `\\\\.\\pipe\\arsevan-studio-${kimlik(KOK)}`, adaylar = (ilk) => Array.from({ length: 10 }, (_, i) => ilk + i), adres = (p) => `http://127.0.0.1:${p}/`;
 /** Kapıyı bir an açıp kapatır. Döner: açılan kapının numarası, açılamadıysa 0. */
 const dene = (p) => new Promise((r) => { const s = createServer(); s.on('error', () => r(0)); s.listen(p, '127.0.0.1', () => { const { port } = s.address(); s.close(() => r(port)); }); });
