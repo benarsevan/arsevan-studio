@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ILK_ACILIS } from '../acilis/indir.mjs';
+import { veriYolu } from '../acilis/kapi.mjs';
 import { ayikla } from '../acilis/rapor.mjs';
 import { KLASOR } from '../sunucu/klasor.ts';
 import { NE_LAZIM } from '../src/neLazim.ts';
@@ -103,6 +104,11 @@ describe('yerel sunucu sınırı', () => {
     const yaz = [vi.spyOn(console, 'log'), vi.spyOn(console, 'error')].map((x) => x.mockImplementation(() => undefined)), a = await iste('/api/gemini/anahtar', { metot: 'POST', govde: JSON.stringify({ anahtar: ANAHTAR }), basliklar: B }), g = await iste('/api/gemini/iste', { metot: 'POST', govde: JSON.stringify({ is: 'sahne', istem: 'x' }), basliklar: B }), u = await iste('/api/gemini/iste', { metot: 'POST', govde: JSON.stringify({ is: 'sahne', istem: 'x', onay: true }), basliklar: B }), d = await iste('/api/durum');
     expect(a.durum).toBe(200); expect(JSON.parse(g.metin)).toMatchObject({ kod: 'ARS-607' }); expect(JSON.parse(u.metin)).toMatchObject({ kod: 'ARS-606' }); expect(JSON.parse(d.metin)).toMatchObject({ gemini: true }); expect([a, g, u, d].map((x) => x.metin).join() + JSON.stringify(yaz.map((x) => x.mock.calls))).not.toContain(ANAHTAR); expect(await readdir(kok, { recursive: true })).toEqual([]); yaz.forEach((x) => x.mockRestore());
   });
+});
+/** Kayıt klasörü ev klasörünün dışında da olabilir (Linux'ta XDG_DATA_HOME). Kişi sahte verilir ki yolu silen ev klasörü kuralı değil, kayıt klasörü kuralı olsun. */
+it('kayıt klasörünün yolu rapora girmez', () => {
+  vi.stubEnv('ARSEVAN_VERI', ''); vi.stubEnv('XDG_DATA_HOME', '/veri/xdg');
+  try { const y = veriYolu(), m = ayikla(`Kayıt: ${y}`, { ad: 'deneme-kisi', ev: join('/ev', 'deneme'), makine: 'deneme-makine' }); expect(m).not.toContain(y); expect(m).toMatch(/^Kayıt: \/?(<kayıtlar>|<program>)/); } finally { vi.unstubAllEnvs(); }
 });
 it('hata listesi ekrandaki sözlerle aynıdır', async () => { const m = await readFile('belgeler/HATALAR.md', 'utf8'); for (const [kod, [ne, cozum]] of Object.entries(HATALAR)) expect(m).toContain(`| ${kod} | ${ne} | ${cozum} |`); expect(m.match(/\| ARS-/g)).toHaveLength(Object.keys(HATALAR).length); });
 it('ekrandaki hatalar günlük dille yazılır', () => { for (const [kod, l] of Object.entries(HATALAR)) if (kod !== 'ARS-404') expect(l.join(' ')).not.toMatch(/prompt|JSON|\bAPI\b|WAV|PNG|FPS|katman|manifest|model|render|localhost/i); });

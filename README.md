@@ -3,7 +3,7 @@
 **[Programı indir: Arsevan-Studio.zip](https://github.com/benarsevan/arsevan-studio/releases/latest/download/Arsevan-Studio.zip)**
 GitHub'ın "Download ZIP" düğmesi ve "Source code (zip)" bağlantısı programı değil, kaynak kodunu indirir.
 
-**Şimdilik yalnız Windows 10 ve 11'de çalışır.** Mac, telefon ve tablet sürümü yok.
+**Hazır program şimdilik yalnız Windows 10 ve 11'de çalışır.** macOS ve Linux'ta kaynak koddan açılır, orada yapay zekâya yaptırma ve sesi yazıya dökme henüz çalışmaz. Telefon ve tablet sürümü yok.
 
 Başından geçen bir olayı kendi sesinle anlatırsın. Program sesini, bir çizgi film karakterinin oynadığı dikey videoya çevirir. Kod bilmen gerekmez, her şey kendi bilgisayarında olur.
 
@@ -71,7 +71,9 @@ Yapay zekâya "karakterimin klasörünü hazırla" dersen `karakterler` klasör�
 - Yaklaşık 1 GB boş yer. Kurulu hâli 0,5 GB tutar, kalanı videolarına yeter
 - ChatGPT, Claude veya Gemini hesabı, yalnız kendi karakterini çizdireceksen
 
-Başka bir program kurman gerekmez. Python, Node.js veya video programı aranmaz, gerekenler ilk açılışta bu klasöre iner. Sayfa Chrome veya Edge'de çalışır, Edge Windows ile birlikte gelir.
+Windows'ta başka bir program kurman gerekmez. Python, Node.js veya video programı aranmaz, gerekenler ilk açılışta bu klasöre iner. Sayfa Chrome veya Edge'de çalışır, Edge Windows ile birlikte gelir.
+
+macOS veya Linux kullanıyorsan programı kaynak koddan açarsın. Orada Node.js ve FFmpeg'i kendin kurarsın, adımları [geliştirici notlarında](belgeler/GELISTIRICI.md) yazar.
 
 ![Programın ilk ekranı: videoyu yapay zekân hazırlar ya da sen kendin yaparsın](belgeler/ekran.png)
 
@@ -151,7 +153,7 @@ Yazma süresi bilgisayara bağlıdır. Bizim bilgisayarda 15 saniyelik kayıt 11
 
 Bir bölüm en çok 60 saniye sürer. Daha uzun bir hikâye için "Bir bölüm daha ekle"ye bas, en çok 5 bölüm olur. Sesi olmayan bölüm videoya girmez, ekranda bunu görürsün.
 
-Yaptıkların kendiliğinden saklanır. Yapay zekâya yaptırdıkların da içinde, bütün videoların "Videolarım" sekmesindedir. "Düzenle" videoyu yeniden açar, "Klasörde göster" dosyasının yerini açar. Kayıtların, resimlerin ve videoların `%LOCALAPPDATA%\ArsevanStudio\taslaklar` klasöründedir. Program bunları silmez.
+Yaptıkların kendiliğinden saklanır. Yapay zekâya yaptırdıkların da içinde, bütün videoların "Videolarım" sekmesindedir. "Düzenle" videoyu yeniden açar, "Klasörde göster" dosyasının yerini açar. Kayıtların, resimlerin ve videoların Windows'ta `%LOCALAPPDATA%\ArsevanStudio\taslaklar` klasöründedir. Program bunları silmez.
 
 ## Kamera ve altyazı
 

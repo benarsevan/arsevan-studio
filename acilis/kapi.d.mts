@@ -1,5 +1,5 @@
 export function kimlik(yol: string): string;
-export function veriYolu(): string;
+export function veriYolu(o?: { platform?: string; env?: Record<string, string | undefined>; ev?: () => string }): string;
 export function acikOlan(ilk: number, o?: { klasor?: string; veri?: string }): Promise<{ adres: string; ayni: boolean; pencere: boolean } | null>;
 export function bosKapi(ilk: number): Promise<number>;
 export function kilitle(adresi: () => string, ad?: string): Promise<string | null>;

@@ -7,6 +7,8 @@ Sayfa ── ses, resim, taslak ──→ Sunucu ──→ %LOCALAPPDATA%\Arseva
 Sayfa ── kareler (JPEG) ─────→ Sunucu ──→ FFmpeg ──→ MP4
 ```
 
+Kayıt klasörünün Windows'taki yeri budur. macOS ve Linux'taki yeri aşağıda "macOS ve Linux" bölümünde yazar.
+
 Kaydın temizi ayrı dosyadır, ham kayıt hiç değişmez. Durak kısalınca `ses.harita` ham anı temiz ana çevirir. Yazıya dökme hep ham kaydı okur ve `ses.duyulan` alanına yazar. Sözlerin zamanı saklanmaz, `sahneKelimeleri(sahne)` her seferinde yazıdan, duyulandan ve haritadan kurar.
 
 ```
@@ -74,9 +76,9 @@ studio.cmd → studio.mjs ── istek dosyası ──→ sunucu/ajan.ts ──�
 | `ARSEVAN_PORT` | Bağlantı noktasını değiştirir, varsayılan 5280 |
 | `ARSEVAN_VERI` | Veri klasörünü değiştirir |
 | `ARSEVAN_TARAYICI=0` | Sayfanın kendiliğinden açılmasını durdurur |
-| `ARSEVAN_SISTEM=1` | İndirilen Node.js ve FFmpeg yerine bilgisayarda kurulu olanları kullanır |
+| `ARSEVAN_SISTEM=1` | İndirilen Node.js ve FFmpeg yerine bilgisayarda kurulu olanları kullanır. macOS ve Linux'ta hep kurulu olanlar kullanılır |
 
-Kaynak kodu indirdiysen de `Arsevan-Studio.cmd` dosyasına çift tıkla. Program ilk açılışta paketleri kurar ve sayfayı derler. Ayrıntılar `parcalar/gunluk.log` dosyasına yazılır. Örnek sesler `node araclar/ornek-ses.mjs` ile yeniden üretilir.
+Windows'ta kaynak kodu indirdiysen de `Arsevan-Studio.cmd` dosyasına çift tıkla, macOS ve Linux'ta `npm start` yaz. Program ilk açılışta paketleri kurar ve sayfayı derler. Ayrıntılar `parcalar/gunluk.log` dosyasına yazılır. Örnek sesler `node araclar/ornek-ses.mjs` ile yeniden üretilir.
 
 | Klasör | İçinde ne var |
 |---|---|
@@ -98,3 +100,30 @@ Kaynak kodu indirdiysen de `Arsevan-Studio.cmd` dosyasına çift tıkla. Program
 | `kahramanlar` | Hazır kahramanlar, her biri kendi klasöründe. Yenisini eklemenin biçimini kaynak koddaki `kahramanlar/README.md` anlatır |
 
 Sunucu yabancı adresten gelen isteği ve sayfanın belirtecini taşımayan yazmayı reddeder. Gemini adresi `generativelanguage.googleapis.com` olarak sabittir. Anahtar yalnız sunucunun belleğinde durur.
+
+## macOS ve Linux
+
+Program macOS ve Linux'ta yalnız kaynak koddan açılır. Önce şunlar kurulu olmalı:
+
+- Node.js 22.18 veya yenisi
+- FFmpeg. `ffmpeg` ve `ffprobe` ikisi de `PATH` içindeki aynı klasörde olmalı, yoksa program `ARS-102` hatasını verir
+- Chrome, Edge veya Chromium. Hiçbiri yoksa sayfa varsayılan tarayıcıda açılır
+
+Kaynak kodun klasöründe `npm start` yaz. İlk açılış paketleri kurar ve sayfayı derler, bu yüzden bir kez internet gerekir.
+
+| Sistem | Kayıtların durduğu klasör |
+|---|---|
+| macOS | `~/Library/Application Support/ArsevanStudio` |
+| Linux | `$XDG_DATA_HOME/ArsevanStudio`. Bu değişken yoksa veya tam yol değilse `~/.local/share/ArsevanStudio` |
+
+`ARSEVAN_VERI` verilirse her sistemde o klasör kullanılır.
+
+Programı daha önce macOS veya Linux'ta kaynak koddan açtıysan eski kayıtların program klasöründeki `ArsevanStudio` klasöründe durur ve kendiliğinden taşınmaz, onları kullanmak için o klasörün içindekileri yeni yere kopyala.
+
+Tarayıcı sırayla Chrome, Edge ve Chromium olarak aranır. Windows'taki gibi varsayılan tarayıcıya öncelik verilmez.
+
+Windows dışında henüz çalışmayanlar:
+
+- Yapay zekâya yaptırma yolu. `studio.cmd` bir Windows dosyasıdır, görünmeyen sayfa da yalnız Windows'ta açılır.
+- Sesi yazıya dökme. Program `ARS-703` hatasını verir, ne dediğini kutuya kendin yazarsın.
+- Çift tıklanan ZIP paketi. `Arsevan-Studio.cmd` ve indirdiği parçalar Windows içindir.
