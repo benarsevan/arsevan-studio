@@ -26,9 +26,9 @@ const adVer = (tur: string, uzanti: string) => `${tur}-${crypto.randomUUID().sli
 export const bosProje = (): Proje => { const k = KAHRAMANLAR[0]!; return projeCoz({ karakter: { ad: k.ad }, cizim: { tur: 'hazir', kim: k.kim } }, ''); };
 
 /** Taslağın içeriği; kayıt anı sayılmaz. */
-export const KARAKTERIM = 'karakterim', VIDEOLARIM = 'videolarim';
+export const KARAKTERIM = 'karakterim', VIDEOLARIM = 'videolarim', BAGLANTILAR = 'baglantilar';
 /** Adres satırı açık videoyu gösterir. "Karakterim" sayfası açıkken onun adresi kalır; sayfa yenilenince yine o açılır. */
-export const adresYaz = (id: string) => { if (![`#${KARAKTERIM}`, `#${VIDEOLARIM}`].includes(location.hash)) history.replaceState(history.state, '', id ? `#${id}` : location.pathname); };
+export const adresYaz = (id: string) => { if (![`#${KARAKTERIM}`, `#${VIDEOLARIM}`, `#${BAGLANTILAR}`].includes(location.hash)) history.replaceState(history.state, '', id ? `#${id}` : location.pathname); };
 /** Diske yazılamayan taslak bu kadar sonra kendiliğinden yeniden yazılır, ms. */
 const YENIDEN = 3000;
 const icerik = (p: Proje) => JSON.stringify({ ...p, guncel: '' });

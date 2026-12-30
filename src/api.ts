@@ -11,6 +11,9 @@ import type { KarakterOzeti } from '../sunucu/karakter.ts';
 import type { TaslakOzeti } from '../sunucu/taslak.ts';
 import type { SonVideo } from '../sunucu/video.ts';
 import type { YaziDurumu } from '../sunucu/yazi.ts';
+import type { ChatgptDurumu } from '../sunucu/baglanti/chatgpt.ts';
+import type { ServisDurumu } from '../sunucu/baglanti/servisler.ts';
+import type { SohbetDurumu } from '../sunucu/yardimci/tur.ts';
 import type { HaritaParcasi } from './ses/harita.ts';
 import type { Kelime } from './ses/kelime.ts';
 export type { KarakterOzeti, Rapor, SonVideo, TaslakOzeti, YaziDurumu };
@@ -45,6 +48,8 @@ export const api = {
   /** Kareyi kendi yollayan işçi için adres ve başlıklar. */ kareIstegi: (id: string, sira: number) => ({ adres: `/api/video/${id}/kare?sira=${sira}`, basliklar: { 'X-Arsevan-Belirtec': belirtec } }),
   videoBitir: (id: string) => js<{ rapor: Rapor; ad: string }>(iste(`video/${id}/bitir`, 'POST')), videoIptal: (id: string, sonAn = false) => iste(`video/${id}/iptal`, 'POST', undefined, { keepalive: sonAn }),
   ajan: (is: 'ilerleme' | 'sonuc' | 'degisti', g: unknown) => iste(`ajan/${is}`, 'POST', g), ajanIsi: () => js<{ is: AjanIsi | null }>(iste('ajan/is', 'POST')), ajanDosya: (yol: string) => iste(`ajan/dosya?yol=${encodeURIComponent(yol)}`), ajanResim: (ad: string, b: Blob) => iste(`ajan/resim?ad=${ad}`, 'PUT', b),
+  baglantilar: () => js<{ chatgpt: ChatgptDurumu; servisler: ServisDurumu[] }>(iste('baglanti')), /** adres: kişinin giriş yapacağı sayfa; boşsa giriş gerekmedi */ bagla: (id: string) => js<{ adres: string }>(iste(`baglanti/${id}/bagla`, 'POST')), kes: (id: string) => js<{ kapandi?: boolean }>(iste(`baglanti/${id}/kes`, 'POST')), servisEkle: (ad: string, adres: string) => js<{ id: string }>(iste('baglanti/ekle', 'POST', { ad, adres })), surumSec: (surum: string) => iste('baglanti/chatgpt/surum', 'POST', { surum }), bilgiGoruldu: () => iste('baglanti/chatgpt/bilgi', 'POST'),
+  sohbet: () => js<SohbetDurumu>(iste('yardimci')), sohbeteYaz: (metin: string, ekler: string[]) => iste('yardimci/yaz', 'POST', { metin, ekler }), sohbetIsi: (is: 'dur' | 'yeniden' | 'sifirla') => iste(`yardimci/${is}`, 'POST'), onayla: (no: number, evet: boolean) => iste('yardimci/onay', 'POST', { no, evet }), sohbetDosyasi: (ad: string, b: Blob) => js<{ yol: string }>(iste(`yardimci/dosya?ad=${encodeURIComponent(ad)}`, 'PUT', b)),
   anahtar: (anahtar: string) => js<{ gemini: boolean }>(iste('gemini/anahtar', 'POST', { anahtar })), anahtarSil: () => js<{ gemini: boolean }>(iste('gemini/anahtar', 'POST', { sil: true })),
   geminiMetin: async (g: GeminiIstegi, dur: AbortSignal) => (await js<{ metin: string }>(iste('gemini/iste', 'POST', g, { signal: dur }))).metin, geminiResim: async (g: GeminiIstegi, dur: AbortSignal) => (await iste('gemini/iste', 'POST', g, { signal: dur })).blob(),
 };

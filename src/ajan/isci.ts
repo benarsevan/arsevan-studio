@@ -35,11 +35,12 @@ import { ayniYaz, bulunamayanYaz, cekimAnlari, cekimleriOku, cekimNotu, cekimSoz
 import { durusSorunu } from './durus.ts';
 import { durusBak, type KagitSonucu, kagitlariDenetle, kagitVarMi, kuklaKareleri, type PaftaKaresi, resimDenetle } from './kukla.ts';
 import { durusResimleri, sayfaKareleri } from './klasor.ts';
+import { kutudaCiz } from './kutu.ts';
 import { GORUNUS_DOSYASI, hataYaz, type IsBaglami, isYaz, karakterSec, komut as komutYaz, metinKorunur, metinleriOku } from './metin.ts';
 import { MALZEME, malzemeDegis, malzemeOku, malzemeYollari, sahneAnlari, sahneOzeti, sahneYaz } from './sahne.ts';
 import { basKes, govdeSablonu, kolSablonu, SABLONLAR } from './sablon.ts';
 import { svgCiz } from './svg.ts';
-import { bosKlasor, DENETIM_DOSYASI, denetimCoz, KARAKTER_DOSYASI, type KlasorHali, karakterKlasoru, klasorHali, siradakiAdim, videoDosyalari } from './sirada.ts';
+import { bosKlasor, DENETIM_DOSYASI, denetimCoz, KAGITLAR, KARAKTER_DOSYASI, type KlasorHali, karakterKlasoru, klasorHali, siradakiAdim, videoDosyalari } from './sirada.ts';
 
 type Sonuc = Omit<AjanSonucu, 'tamam' | 'video'> & { video?: { id: string; ad: string } };
 const d = new Durum(), cizer = new Cizer(); let is: AjanIsi, sonHaber = 0;
@@ -149,7 +150,8 @@ async function karakterCiz(): Promise<Sonuc> {
     await pafta('karakter-secenek.png', kareler, 3, 420); return { metin: [`${l.length} taslak çizildi: calisma/karakter-secenek.png. Aç ve bak, bozuk olanı düzeltip yeniden çiz.`, ...sorun].join('\n') };
   }
   if (s.asama === 'yan') { const [yol, svg, satir] = l[0]!; haber('Yan duruş çiziliyor.'); const { t, k } = await kesim(yol, svg, satir); yanDurus = { svg, t }; if ('sorun' in k) return dur(`${yol.split('/').at(-2)}: ${k.sorun}. Karakterin dosyasında boynu açıkça görünür yap, omuzları boyundan geniş tut. Sonra aynı komutu yeniden çalıştır.`); return { metin: '', veri: { kesim: k.kayit.bas } }; }
-  const klasor = l[0]![0].split('/').slice(0, -1).join('/'), y = await cizYaz(l, klasor); yanDurus = null;
+  // Kağıt adları çizim kodundan gelir; beklenmeyen ad klasördeki başka bir dosyanın yerine geçemez
+  const klasor = l[0]![0].split('/').slice(0, -1).join('/'), baska = l.slice(1).find(([yol]) => !KAGITLAR.some((k) => yol === `${klasor}/${k}`)); if (baska) return dur(`Çizim beklenmeyen bir kağıt verdi: ${baska[0]}`); const y = await cizYaz(l, klasor); yanDurus = null;
   // Kesim yeri çizim takımından geldiyse yan duruşun iziyle yazılır, denetim onu yeniden tahmin etmez
   const bas = typeof s.kesim === 'string' ? kayitCoz({ surum: 1, bas: JSON.parse(s.kesim) }) : null; if (bas) await klasoreYaz(`${klasor}/kukla.json`, new Blob([JSON.stringify({ ...bas, iz: (await parmakIzi(await (await dosyaAl(l[0]![0])).arrayBuffer())).slice(0, 24) }, null, 1)], { type: 'application/json' }));
   return { metin: y.length ? `Çizildi: ${y.map((x) => x.split('/').at(-1)).join(', ')}.` : 'Çizim değişmemiş, kağıtlar aynı.', veri: { suren: !!suren() && d.proje.karakter.klasor === klasor } };
@@ -407,7 +409,7 @@ async function sonraki(): Promise<string> {
   const dosya = videoDosyalari(is.dosyalar, Number(hatirlanan('acildi').an) || 0), kd = nesne(is.hafiza.kurgular)[p.id]; if (typeof kd === 'string') dosya.kurgu = kd.replace(/\.json$/i, '');
   return isYaz(a, { dosya, ad: p.cizim.tur === 'hazir' ? '' : p.karakter.ad, metinler: METINLER, klasor, kukla, resimle: varMi(`${klasor}/${SABLONLAR.kol}`), yazildi: varMi(`${klasor}/${KARAKTER_DOSYASI}`), hal: a.adim === 'cizim' ? klasorHali(klasor, is.dosyalar, denetim) : null, gorunus: a.adim === 'cizim' && varMi(yol) ? (await (await dosyaAl(yol)).text()).replace(/^\uFEFF/, '').replace(/\s+/g, ' ').trim() : '', hazirlar: KAHRAMANLAR, eskiler: [...new Set(is.dosyalar.flatMap((x) => (/^(dosyalar\/[^/]+)\/boy-yan\.png$/i.exec(x.yol)?.[1] ?? [])))].slice(0, 6), kayitli: a.adim === 'karakter' ? (await cizilmisler().catch(() => [])).map((x) => x.ad) : [], sahne: a.adim === 'sahne' && kukla ? await sahneBak() : null, duranlar: a.adim === 'sahne' ? is.dosyalar.filter((x) => SAHNE_RESMI.test(x.yol) && varMi(x.yol.replace(/\.\w+$/, '.mjs'))).sort((x, y) => y.an - x.an).map((x) => x.yol).slice(0, 8) : [], sozler: a.adim === 'sahne' ? p.sahneler.flatMap((x) => cumlelereBol(metinYap(sahneKelimeleri(x)))) : [], inecek: a.adim === 'ses' ? await api.yaziDurumu().then((y) => (y.hazir ? 0 : Math.round(y.toplam / 1e6)), () => 0) : 0, karelerBakildi: hatirlanan('kareler').iz === iz, video: v ? `videolar/${v.ad}` : '' });
 }
-const KOMUTLAR: Record<string, () => Promise<Sonuc>> = { kontrol: async () => ({ metin: await ozet() }), sirada: ilerle, yeni, karakter, 'karakter-ciz': karakterCiz, 'karakter-klasoru': karakterResimleri, ciz, senaryo, ses, ayikla, kurgu, kareler, video, ac };
+const KOMUTLAR: Record<string, () => Promise<Sonuc>> = { kontrol: async () => ({ metin: await ozet() }), sirada: ilerle, yeni, karakter, 'karakter-ciz': karakterCiz, 'karakter-klasoru': karakterResimleri, /** studio.mjs'in iç işi, kişinin komutu değil */ kutu: async () => ({ metin: '', veri: await kutudaCiz(is.ek[0] ?? '') }), ciz, senaryo, ses, ayikla, kurgu, kareler, video, ac };
 
 /** Açık taslağı getirir. "yeni" açık videoya bakmadan çalışır; yalnız eski videoların listesi onu da gösterir. Kişi arada ekranda değiştirdiyse yeni hâli gelir; değişmediyse yalnız özel sahneler yeniden okunur. */
 async function taslakAc() {
@@ -419,10 +421,10 @@ async function taslakAc() {
 let ilk = ''; const yarida = (h: unknown): string => (d.proje.id && ilk && d.proje.guncel !== ilk ? `${hataYaz(h)}\nBundan önceki değişiklik kaydedildi. Videonun son hâli için: .\\studio.cmd sirada` : hataYaz(h));
 async function yap(i: AjanIsi) {
   is = i; bakis = null; ilk = ''; haber('Başladı.'); let s: AjanSonucu | (Sonuc & { tamam: boolean }), atilsin = false, acik = false; const komut = KOMUTLAR[i.komut], video = () => (acik && d.proje.id ? { taslak: d.proje.id } : {});   // sayfada önceki işin videosu durabilir; bu işte açılmadıysa bildirilmez
-  try { if (!komut) dur(`"${i.komut}" diye bir komut yok. Komutlar: ${Object.keys(KOMUTLAR).join(', ')}.`); await taslakAc(); acik = i.komut !== 'yeni'; ilk = d.proje.id ? d.proje.guncel : ''; let y = await komut!(); is.hafiza = y.hafiza ?? is.hafiza; if (i.komut === 'ayikla') hatirla('ayikla', { sesler: sesDosyalari() }); if (i.komut === 'ses' && i.ek.length + Number(!!i.s.dosya)) try { const z = await ilerle(); y = { ...y, ...z, metin: `${y.metin}\n${z.metin}` }; } catch (h) { console.error(h); y = { ...y, metin: `${y.metin}\nSes kaydedildi, takılmaları ayıklanamadı: ${hataYaz(h)}` }; }
+  try { if (!komut) dur(`"${i.komut}" diye bir komut yok. Komutlar: ${Object.keys(KOMUTLAR).filter((x) => x !== 'kutu').join(', ')}.`); if (i.komut !== 'kutu') { await taslakAc(); acik = i.komut !== 'yeni'; } ilk = d.proje.id ? d.proje.guncel : ''; let y = await komut!(); is.hafiza = y.hafiza ?? is.hafiza; if (i.komut === 'ayikla') hatirla('ayikla', { sesler: sesDosyalari() }); if (i.komut === 'ses' && i.ek.length + Number(!!i.s.dosya)) try { const z = await ilerle(); y = { ...y, ...z, metin: `${y.metin}\n${z.metin}` }; } catch (h) { console.error(h); y = { ...y, metin: `${y.metin}\nSes kaydedildi, takılmaları ayıklanamadı: ${hataYaz(h)}` }; }
     // Belgeyi okumayan yardımcı da sıradaki işi buradan görür
     if (!['ac', 'ciz', 'karakter-ciz'].includes(i.komut) && !y.veri && !y.kapan) y = { ...y, metin: `${y.metin}\n\n${await sonraki().catch((h: unknown) => { console.error(h); return `Bu komutun işi yapıldı, yalnız sıradaki iş okunamadı: ${hataYaz(h)}\nYeniden bak: .\\studio.cmd sirada`; })}`.trim() }; s = { tamam: true, ...video(), ...y, hafiza: is.hafiza }; } catch (h) { console.error(h); atilsin = d.saklanmadi; s = { tamam: false, metin: yarida(h), ...video() }; }
-  await api.ajan('sonuc', { id: i.id, s }); if (d.hal === 'hata' || atilsin) location.reload();   // yarım kalan değişiklik sonraki işe taşınmasın
+  await api.ajan('sonuc', { id: i.id, s }).catch((h: unknown) => api.ajan('sonuc', { id: i.id, s: { tamam: false, metin: yarida(h) } })); if (d.hal === 'hata' || atilsin) location.reload();   // yarım kalan değişiklik sonraki işe taşınmasın
 }
 /** Program kapandıysa sayfa da kapanır. */
 void (async () => { for (let bos = 0; bos < 5;) try { const { is: i } = await api.ajanIsi(); bos = 0; if (i) await yap(i); } catch { bos++; await new Promise((r) => setTimeout(r, 1000)); } window.close(); })();

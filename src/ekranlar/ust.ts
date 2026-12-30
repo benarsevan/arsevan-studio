@@ -1,7 +1,7 @@
-/** Sayfanın üstü: Videom, Karakterim ve Videolarım sekmeleri, altında "Sıradaki adım" kutusu. Yüksekliğini --ust ile bildirir; oda, kâğıt ve sayfalar altından başlar. */
+/** Sayfanın üstü: Videom, Karakterim, Videolarım ve Bağlantılar sekmeleri, altında "Sıradaki adım" kutusu. Yüksekliğini --ust ile bildirir; oda, kâğıt ve sayfalar altından başlar. */
 import { h } from '../dom.ts';
 
-export const SEKMELER = { videom: 'Videom', karakterim: 'Karakterim', videolarim: 'Videolarım' } as const; export type SekmeAdi = keyof typeof SEKMELER;
+export const SEKMELER = { videom: 'Videom', karakterim: 'Karakterim', videolarim: 'Videolarım', baglantilar: 'Bağlantılar' } as const; export type SekmeAdi = keyof typeof SEKMELER;
 /** Videom dışındaki sekmelerin sayfası. */
 export interface Sayfa { yer: HTMLElement; ac: () => void; kapat: () => void; acik: () => boolean; /** gösterdiği liste değişmiş olabilir */ tazele: () => void }
 

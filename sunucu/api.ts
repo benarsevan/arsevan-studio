@@ -12,6 +12,11 @@ import { HZ, nesne, SINIR } from '../src/ortak.ts';
 import { wavYaz } from '../src/ses/wav.ts';
 import { EN_COK_BAYT, PAKET } from '../src/uretim/kare.ts';
 import type { Ajan } from './ajan.ts';
+import { Chatgpt } from './baglanti/chatgpt.ts';
+import { GirisBirakildi } from './baglanti/giris.ts';
+import { KUTU_YOLU, kutuVer } from './cizimKutusu.ts';
+import { Kasa } from './baglanti/kasa.ts';
+import { Servisler } from './baglanti/servisler.ts';
 import { Adimlar } from './adim.ts';
 import { Canli } from './canli.ts';
 import { diskDoldu, ffmpegKlasoru, sesCoz } from './ffmpeg.ts';
@@ -24,19 +29,25 @@ import { KLASOR, YERLER } from './klasor.ts';
 import { sahneKodu } from './sahne.ts';
 import { Taslaklar } from './taslak.ts';
 import { VideoIsleri } from './video.ts';
+import { EK_BOYU, Sohbet } from './yardimci/sohbet.ts';
+import { gorulenResim } from './yardimci/yerel.ts';
 
-export interface ApiAyari { port: number; veri: string; gemini?: Gemini; yazici?: Yazici; /** özel sahnelerin klasörü */ sahneler?: string; /** komut satırından gelen işler */ ajan?: Ajan; /** açık sekmeler */ canli?: Canli; /** içinde "dosyalar" bulunan klasör */ kok?: string }
+export interface ApiAyari { port: number; veri: string; gemini?: Gemini; yazici?: Yazici; /** özel sahnelerin klasörü */ sahneler?: string; /** komut satırından gelen işler */ ajan?: Ajan; /** açık sekmeler */ canli?: Canli; /** içinde "dosyalar" bulunan klasör */ kok?: string; /** kişinin ChatGPT hesabı; testte sahtesi */ chatgpt?: Chatgpt; /** Suno gibi bağlı servisler */ servisler?: Servisler; sohbet?: Sohbet }
+/** Kutuda çizilen karakterin cevabı birkaç MB tutar; öteki isteklerin sınırı 1 MB. */
+const CIZIM_BOYU = 128e6;
 const BU_KLASOR = kimlik(join(import.meta.dirname, '..'));
 export function apiKur(a: ApiAyari) {
   const taslaklar = new Taslaklar(a.veri), karakterler = new Karakterler(a.veri, taslaklar), video = new VideoIsleri(a.veri), gemini = a.gemini ?? new Gemini(), yazici = a.yazici ?? new Yazici(), canli = a.canli ?? new Canli(join(a.veri, 'acik-sekme')), adimlar = new Adimlar({ taslaklar, video, haber: () => canli.yolla({ tur: 'adim' }), ...(a.kok ? { kok: a.kok } : {}), ...(a.ajan ? { hafiza: async () => (await a.ajan!.hafizaOku()).hafiza } : {}) }); void video.temizle();
+  const kasa = new Kasa(join(a.veri, 'baglantilar.json')), chatgpt = a.chatgpt ?? new Chatgpt(kasa), servisler = a.servisler ?? new Servisler(kasa), sohbet = a.sohbet ?? new Sohbet(join(a.veri, 'sohbet.json'), chatgpt, servisler, (h) => canli.yolla({ tur: 'sohbet', ...h }), { port: a.port, ...(a.kok ? { kok: a.kok } : {}) });
   const json = (y: ServerResponse, v: unknown) => { y.setHeader('Content-Type', 'application/json; charset=utf-8'); y.setHeader('Cache-Control', 'no-store'); y.end(JSON.stringify(v)); };
-  const oku = async (i: IncomingMessage) => { try { return nesne(JSON.parse((await govde(i, 1e6)).toString('utf8'))); } catch (h) { throw h instanceof ArsHata ? h : new ArsHata('ARS-104', 'İstek okunamadı.'); } };
+  const oku = async (i: IncomingMessage, enCok = 1e6) => { try { return nesne(JSON.parse((await govde(i, enCok)).toString('utf8'))); } catch (h) { throw h instanceof ArsHata ? h : new ArsHata('ARS-104', 'İstek okunamadı.'); } };
 
   /** Sayfa isteği bırakırsa süren iş de durur. */
   const birakinca = (y: ServerResponse) => { const dur = new AbortController(); y.on('close', () => { if (!y.writableEnded) dur.abort(); }); return dur.signal; };
 
   async function yonlendir(i: IncomingMessage, y: ServerResponse, u: URL): Promise<void> {
     const m = i.method ?? 'GET', p = u.pathname.split('/').slice(2).map(decodeURIComponent), [bolum, id = '', alt = '', ad = ''] = p;
+    if (bolum === KUTU_YOLU && m === 'GET') return kutuVer(y);
     if (bolum === 'durum' && m === 'GET') return json(y, { uygulama: 'arsevan-studio', klasor: BU_KLASOR, /** kişi ChatGPT'de bu yolu yapıştırır; başka site okuyamaz (istekDenetle), günlüğe yazılmaz */ yol: KLASOR, /** çalışan sürüm; klasördeki dosyalar yenilendiyse baslat.mjs eskisinin açık kaldığını anlar */ surum: canli.surum, kayit: kimlik(a.veri), pencere: process.env.ARSEVAN_AJAN !== '1', ffmpeg: !!ffmpegKlasoru(), gemini: gemini.hazir, /** sayfa sonradan açıldıysa yapay zekânın bağlandığını buradan öğrenir */ ajanAn: a.ajan?.komutAn ?? 0 });
     if (bolum === 'canli' && m === 'GET') {
       if (id === 'acik') { const acik = await canli.acikMi(true); if (acik) canli.yolla({ tur: 'goster' }); return json(y, { acik }); }   // çift tıklanan program sekme açmadan önce sorar
@@ -70,6 +81,7 @@ export function apiKur(a: ApiAyari) {
       if (alt === 'dosya' && m === 'GET') { const yol = video.cikti(id); if (u.searchParams.has('indir')) y.setHeader('Content-Disposition', `attachment; filename="video.mp4"; filename*=UTF-8''${encodeURIComponent(basename(yol)).replace(/['()*]/g, (x) => `%${x.charCodeAt(0).toString(16)}`)}`); return dosyaVer(i, y, yol, 'video/mp4'); }
     }
     if (bolum === 'yazi') { if (!id && m === 'GET') return json(y, yazici.durum()); if (id === 'indir' && m === 'POST') return json(y, yazici.indir()); if (id === 'dur' && m === 'POST') { yazici.durdur(); return json(y, {}); } }
+    if (bolum === 'baglanti') return baglantiIsi(m, id, alt, i, y); if (bolum === 'yardimci') return yardimciIsi(m, id, i, y, u);
     if (bolum === 'gemini' && m === 'POST') {
       if (id === 'anahtar') { const g = await oku(i); if (g.sil === true) gemini.anahtarSil(); else gemini.anahtarKoy(g.anahtar); return json(y, { gemini: gemini.hazir }); }
       if (id === 'iste') {
@@ -79,11 +91,24 @@ export function apiKur(a: ApiAyari) {
     }
     y.statusCode = 404; y.end();
   }
+  /** Giriş kişinin tarayıcısında sürer; bitince açık sayfaya haber gider. Adres günlüğe yazılmaz, içinde kişinin e-postası olabilir. */
+  const girisiIzle = (id: string, g: { adres: string; bitti: Promise<void> }) => { void g.bitti.then(() => canli.yolla({ tur: 'baglanti', id }), (h: unknown) => { if (h instanceof GirisBirakildi) return; const e = h instanceof ArsHata ? h : new ArsHata('ARS-802'); if (!(h instanceof ArsHata)) console.error(`Giriş tamamlanamadı: ${(h as Error).message}`); canli.yolla({ tur: 'baglanti', id, hata: { kod: e.kod, ayrinti: e.ayrinti } }); }); return { adres: g.adres }; };
+  async function baglantiIsi(m: string, id: string, alt: string, i: IncomingMessage, y: ServerResponse): Promise<void> {
+    if (!id && m === 'GET') { const [c, l] = await Promise.all([chatgpt.durum(), servisler.liste()]); return json(y, { chatgpt: c, servisler: l }); } if (m !== 'POST') { y.statusCode = 404; y.end(); return; }
+    if (id === 'ekle') { const g = await oku(i); return json(y, { id: await servisler.ekle(g.ad, g.adres) }); }
+    if (id === 'chatgpt') { if (alt === 'bagla') return json(y, girisiIzle(id, await chatgpt.girisBaslat())); if (alt === 'kes') { await sohbet.dur(); return json(y, { kapandi: await chatgpt.cik() }); } if (alt === 'surum') { await chatgpt.surumSec((await oku(i)).surum); return json(y, {}); } if (alt === 'bilgi') { await chatgpt.bilgiGoruldu(); return json(y, {}); } }
+    else if (alt === 'bagla') return json(y, girisiIzle(id, await servisler.bagla(id))); else if (alt === 'kes') { await servisler.kes(id); return json(y, {}); } y.statusCode = 404; y.end();
+  }
+  async function yardimciIsi(m: string, is: string, i: IncomingMessage, y: ServerResponse, u: URL): Promise<void> {
+    if (m === 'GET') { if (!is) return json(y, await sohbet.durum()); if (is === 'resim') { let r; try { r = gorulenResim(u.searchParams.get('yol'), a.kok); } catch { throw new ArsHata('ARS-201'); } y.setHeader('Cache-Control', 'no-store'); return dosyaVer(i, y, r.tam, /\.png$/i.test(r.ad) ? 'image/png' : /\.webp$/i.test(r.ad) ? 'image/webp' : 'image/jpeg'); } }
+    if (m === 'PUT' && is === 'dosya') return json(y, { yol: await sohbet.dosyaEkle(u.searchParams.get('ad') ?? '', await govde(i, EK_BOYU)) }); if (m !== 'POST') { y.statusCode = 404; y.end(); return; }
+    if (is === 'yaz') { const g = await oku(i); await sohbet.yaz(g.metin, g.ekler); } else if (is === 'yeniden') await sohbet.yeniden(); else if (is === 'dur') await sohbet.dur(); else if (is === 'sifirla') await sohbet.sifirla(); else if (is === 'onay') { const g = await oku(i); sohbet.onayla(g.no, g.evet); } else { y.statusCode = 404; y.end(); return; } return json(y, {});
+  }
   /** Görünmeyen sayfanın istekleri. */
   async function ajanIsi(ajan: Ajan, is: string, i: IncomingMessage, y: ServerResponse, u: URL): Promise<void> {
     if (is === 'dosya' && i.method === 'GET') return dosyaVer(i, y, ajan.dosya(u.searchParams.get('yol') ?? ''), 'application/octet-stream'); if (is === 'resim' && i.method === 'PUT') { await ajan.resimYaz(u.searchParams.get('ad') ?? '', await govde(i, 40e6)); return json(y, {}); } if (i.method !== 'POST') { y.statusCode = 404; y.end(); return; }
     if (is === 'is') { const dur = new AbortController(); y.on('close', () => { if (!y.writableEnded) dur.abort(); }); return json(y, { is: await ajan.iste(dur.signal) }); }
-    const g = await oku(i); if (is === 'ilerleme') await ajan.ilerle(g); else if (is === 'degisti') canli.yolla({ tur: 'degisti', taslak: String(g.taslak), guncel: String(g.guncel) }); else if (is === 'sonuc') { const v = nesne(nesne(g.s).video); if (typeof v.id === 'string') canli.yolla({ tur: 'video', taslak: String(nesne(g.s).taslak) }); const set = ajan.setKlasoru; if (set && nesne(g.s).tamam === true) await karakterler.setten(String(nesne(g.s).taslak), set).then(() => canli.yolla({ tur: 'karakter' }), (h: Error) => console.error(`Karakter listeye alınamadı: ${h.message}`)); await ajan.sonuc(typeof v.id === 'string' ? { ...g, s: { ...nesne(g.s), video: { yol: video.cikti(v.id), ad: String(v.ad) } } } : g); } return json(y, {});
+    const g = await oku(i, is === 'sonuc' ? CIZIM_BOYU : 1e6); if (is === 'ilerleme') await ajan.ilerle(g); else if (is === 'degisti') canli.yolla({ tur: 'degisti', taslak: String(g.taslak), guncel: String(g.guncel) }); else if (is === 'sonuc') { const v = nesne(nesne(g.s).video); if (typeof v.id === 'string') canli.yolla({ tur: 'video', taslak: String(nesne(g.s).taslak) }); const set = ajan.setKlasoru; if (set && nesne(g.s).tamam === true) await karakterler.setten(String(nesne(g.s).taslak), set).then(() => canli.yolla({ tur: 'karakter' }), (h: Error) => console.error(`Karakter listeye alınamadı: ${h.message}`)); await ajan.sonuc(typeof v.id === 'string' ? { ...g, s: { ...nesne(g.s), video: { yol: video.cikti(v.id), ad: String(v.ad) } } } : g); } return json(y, {});
   }
   /** Döner: istek /api altındaysa true. */
   return async (i: IncomingMessage, y: ServerResponse): Promise<boolean> => {

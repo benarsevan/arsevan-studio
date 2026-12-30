@@ -2,12 +2,12 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import { basename, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { GUNLUK, gunluk, KOK } from './acilis/ekran.mjs';
 import { FFMPEG_YOLU } from './acilis/indir.mjs';
 import { acikOlan, bosKapi, hazirOlsun } from './acilis/kapi.mjs';
+import { cizimPaketi, yazimYeri } from './acilis/kutu.mjs';
 import { ISLER, klasorde, KLASOR, kopyala, YERLER } from './sunucu/klasor.ts';
 import { kurguSorunu, setYollari } from './sunucu/komut.ts';
 import { ffmpegKlasoru } from './sunucu/ffmpeg.ts';
@@ -66,18 +66,18 @@ async function calistir(komut, s, ek) {
   for (const t of ['sonuc', 'durum']) rmSync(yol(t), { force: true }); if (!sonuc.tamam) dur(sonuc.metin); return sonuc;
 }
 
-/** Çizim dosyası hangi klasöre kopyalanırsa kopyalansın "cizim" klasöründeki araçları bulur. */
-registerHooks({ resolve(ad, b, sonraki) { const y = join(KLASOR, 'cizim', basename(ad)); return /^\.{1,2}\/.*\.mjs$/.test(ad) && /\/(dosyalar|cizim)\//.test(b.parentURL ?? '') && existsSync(y) ? { url: pathToFileURL(y).href, shortCircuit: true } : sonraki(ad, b); } });
-/** Yardımcının yazdığı çizim dosyası bu süreçte çalışır; program yalnız çıkan SVG metnini alır. */
-async function modul(yol) { try { return await import(pathToFileURL(yol).href); } catch (h) { return dur(`${relative(KLASOR, yol).replaceAll('\\', '/')} çalışmadı: ${h.message}${/\n\s+at .*?([\w.-]+\.mjs:\d+)/.exec(h.stack ?? '')?.[1] ? ` (${/\n\s+at .*?([\w.-]+\.mjs:\d+)/.exec(h.stack)[1]})` : ''}`); } }
-const cizimHatasi = (yol, h) => dur(`${relative(KLASOR, yol).replaceAll('\\', '/')} çizilemedi: ${h.message}`);
+/** Yardımcının yazdığı çizim burada çalışmaz: dosyaları okunur, görünmeyen sayfadaki kapalı kutuya gider, geriye SVG metni gelir. */
+async function kutu(is, dosya, kesim) {
+  const olmadi = (y) => dur(`${relative(KLASOR, dosya).replaceAll('\\', '/')} ${y.asama === 'ac' ? 'çalışmadı' : 'çizilemedi'}: ${y.metin}${y.yer ? ` (${y.yer})` : ''}`); let paket; try { paket = cizimPaketi({ dosya, klasor: KLASOR, takimli: is !== 'svg' }); } catch (h) { return olmadi({ asama: 'ac', metin: h.message }); }
+  const { yollar, ...p } = paket, { veri: y } = await calistir('kutu', {}, [JSON.stringify({ ...p, is, kesim })]); if (y.tamam) return y.veri; if (y.asama === 'ac' && !y.yer) y.yer = yazimYeri(yollar); return olmadi(y);
+}
 /** "cem", "dosyalar/cem" veya "taslak-1": karakter dosyasının klasörü. */
 function karakterKlasoru(v) { const y = [join(YERLER.dosyalar, v), resolve(KLASOR, v)].find((x) => klasorde(x) && existsSync(join(x, 'karakter.mjs'))); return y ?? dur(`Karakterin dosyası yok: dosyalar/${basename(v)}/karakter.mjs. En yakın örneği cizim/ornek klasöründen kopyala ve değiştir.`); }
 /** Karakteri dosyasından çizer, denetler ve videoya koyar. */
 async function karakterKur(klasor, ad) {
   const kok = relative(KLASOR, klasor).replaceAll('\\', '/'), dosya = join(klasor, 'karakter.mjs'); if (existsSync(join(klasor, 'kol-sablon.png'))) dur(`${kok} klasöründeki kağıtlar resim aracıyla çizilmiş. İki yol aynı karakterde karışmaz. Kodla çizmek için yeni karakter aç: karakter --ad "Adı"`);
-  const { boyYanSvg, kagitSvg, kesimYeri } = await modul(join(KLASOR, 'cizim', 'takim.mjs')), k = await modul(dosya); let yan, l, satir; try { yan = boyYanSvg(k); satir = kesimYeri?.(k).y; } catch (h) { cizimHatasi(dosya, h); }
-  const { veri } = await calistir('karakter-ciz', { asama: 'yan' }, [JSON.stringify([`${kok}/boy-yan.png`, yan, satir])]); try { l = Object.entries(kagitSvg(k, veri.kesim)); } catch (h) { cizimHatasi(dosya, h); }
+  const { yan, satir } = await kutu('yan', dosya);
+  const { veri } = await calistir('karakter-ciz', { asama: 'yan' }, [JSON.stringify([`${kok}/boy-yan.png`, yan, satir])]); const l = await kutu('kagit', dosya, veri.kesim);
   const y = await calistir('karakter-ciz', { asama: 'kagit', ...(satir ? { kesim: JSON.stringify(veri.kesim) } : {}) }, [['boy-yan.png', yan], ...l].map(([a, svg]) => JSON.stringify([`${kok}/${a}`, svg]))); yaz(y.metin); return y.veri.suren ? calistir('sirada', {}, []) : calistir('karakter', { set: kok, ...(ad ? { ad } : {}) }, setYollari(kok));
 }
 
@@ -93,12 +93,12 @@ Arsevan Studio'da onunla yeni bir video yapmak için yapay zekâya şunu yaz: "K
 `;
 
 let sonuc; if (komut === 'karakter-ciz' && (ek.length > 1 || /^(dosyalar[\\/])?taslak-\d/i.test(ek[0]))) {
-  const { boyYanSvg, kesimYeri } = await modul(join(KLASOR, 'cizim', 'takim.mjs')), l = []; for (const v of ek) { const klasor = karakterKlasoru(v), dosya = join(klasor, 'karakter.mjs'), k = await modul(dosya); try { l.push(JSON.stringify([basename(klasor), boyYanSvg(k), kesimYeri?.(k).y])); } catch (h) { cizimHatasi(dosya, h); } }
+  const l = []; for (const v of ek) { const klasor = karakterKlasoru(v), { yan, satir } = await kutu('yan', join(klasor, 'karakter.mjs')); l.push(JSON.stringify([basename(klasor), yan, satir])); }
   sonuc = await calistir('karakter-ciz', { asama: 'secenek' }, l); sonuc.metin += `\n\nSIRADAKİ İŞ: kişi seçsin.\nResmi kişiye göster ve sor: "Karakterleri çizdim. Hangisi olsun, adı ne olsun?" Cevabını bekle. Sonra: .\\studio.cmd karakter --ad "Adı" --taslak <sıra>  (adda & | % ^ varsa yerine boşluk yaz)`;
 } else if (komut === 'karakter-ciz') sonuc = await karakterKur(karakterKlasoru(ek[0]));
 else if (komut === 'karakter' && s.taslak) { const t = karakterKlasoru(`taslak-${s.taslak}`), y = await calistir(komut, s, []), klasor = join(KLASOR, y.veri.klasor); mkdirSync(klasor, { recursive: true }); copyFileSync(join(t, 'karakter.mjs'), join(klasor, 'karakter.mjs')); yaz(y.metin); sonuc = await karakterKur(klasor, y.veri.ad); }
 else if (komut === 'ciz') {
-  const l = []; for (const v of ek) { const y = dosya(v), tam = resolve(KLASOR, y); if (/\.svg$/i.test(y)) l.push([y.replace(/svg$/i, 'png'), readFileSync(tam, 'utf8')]); else if (/\.mjs$/i.test(y)) { const m = await modul(tam); let c = m.default ?? m.svg; try { if (typeof c === 'function') c = await c(); } catch (h) { cizimHatasi(tam, h); } if (typeof c !== 'string' || !c.includes('<svg')) dur(`${y} SVG metni vermiyor. Dosyanın sonuna yaz: export default svg`); l.push([y.replace(/mjs$/i, 'png'), c]); } else dur(`${y} çizilemez. SVG veya .mjs dosyası ver.`); }
+  const l = []; for (const v of ek) { const y = dosya(v), tam = resolve(KLASOR, y); if (/\.svg$/i.test(y)) l.push([y.replace(/svg$/i, 'png'), readFileSync(tam, 'utf8')]); else if (/\.mjs$/i.test(y)) { const c = await kutu('svg', tam); if (c === null) dur(`${y} SVG metni vermiyor. Dosyanın sonuna yaz: export default svg`); l.push([y.replace(/mjs$/i, 'png'), c]); } else dur(`${y} çizilemez. SVG veya .mjs dosyası ver.`); }
   yaz((await calistir('ciz', {}, l.map((x) => JSON.stringify(x)))).metin); sonuc = await calistir('sirada', {}, []);
 } else if (komut === 'karakter-klasoru') {
   const { veri } = await calistir(komut, s, ek), ad = String(veri.ad).replace(/[<>:"/\\|?*\x00-\x1f]/g, '').replace(/[. ]+$/, '').trim() || 'Karakterim'; let yer = join(KLASOR, 'karakterler', ad); for (let i = 2; existsSync(yer); i++) yer = join(KLASOR, 'karakterler', `${ad} ${i}`);

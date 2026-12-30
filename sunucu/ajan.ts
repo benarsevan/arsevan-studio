@@ -15,7 +15,7 @@ import { nesne, TASLAK_ID } from '../src/ortak.ts';
 import { SECENEK_DOSYASI } from './adim.ts';
 import type { Canli } from './canli.ts';
 import { oku } from './ffmpeg.ts';
-import { dosyaListesi, ISLER, klasorde, KLASOR, YERLER } from './klasor.ts';
+import { dosyaListesi, ISLER, klasorde, KLASOR, kopyala, YERLER } from './klasor.ts';
 import { sahneAdlari } from './sahne.ts';
 import { yerineKoy } from './taslak.ts';
 
@@ -137,11 +137,13 @@ export class Ajan {
   dosya(yol: string): string { const y = klasorde(yol); if (!y || /^(parcalar|program)([\\/]|$)/i.test(y.slice(KLASOR.length + 1))) throw new ArsHata('ARS-204', 'Dosya bu klasörün içinde olmalı.'); return y; }
   /**
    * Kontrol resmi "calisma" klasörüne, şablon ve denetim sonucu karakterin klasörüne yazılır. Kodla çizilen resim, çizim dosyasının yanına aynı adla yazılır.
-   * Çizim dosyası olmayan resim kişinindir, üstüne yazılmaz.
+   * Çizim dosyası olmayan resim kişinindir, üstüne yazılmaz. Çizim dosyası olan ama bu programın yazmadığı resmin kopyası önce "dosyalar/eski" klasörüne konur.
    */
+  private yazdigim = new Map<string, number>();
   async resimYaz(ad: string, b: Buffer) {
     const m = /^dosyalar\/([^/\\]+\/)?([^/\\]+)$/.exec(ad); let y = join(YERLER.calisma, ad); if (!m) { if (basename(ad) !== ad || extname(ad) !== '.png') throw new ArsHata('ARS-204'); }
     else { const [, alt, dosya] = m, var_ = (x: string) => stat(x).then((s) => s.isFile(), () => false); y = klasorde(ad); if (!y || (!(alt && KARAKTER_DOSYALARI.includes(dosya!)) && !(extname(dosya!) === '.png' && ((alt && KAGITLAR.includes(dosya!) && (await var_(join(dirname(y), KARAKTER_DOSYASI)))) || (await var_(y.replace(/png$/, 'svg'))) || (await var_(y.replace(/png$/, 'mjs'))))))) throw new ArsHata('ARS-204'); }
-    await mkdir(dirname(y), { recursive: true }); const g = `${y}.${randomBytes(3).toString('hex')}`; await writeFile(g, b); await yerineKoy(g, y); if (ad === SECENEK_DOSYASI) this.canli?.yolla({ tur: 'adim' });   // açık sayfa taslakları kendisi göstersin
+    const an = (x: string) => stat(x).then((s) => s.mtimeMs, () => 0), eski = await an(y); const karakterin = !!m && (KAGITLAR.includes(m[2]!) || KARAKTER_DOSYALARI.includes(m[2]!)); /* denetim sonucu varsa klasörü bu program doldurmuştur */ if (m && eski && this.yazdigim.get(y) !== eski && !(karakterin && (await an(join(dirname(y), DENETIM_DOSYASI))))) kopyala(y, join(YERLER.dosyalar, 'eski'));
+    await mkdir(dirname(y), { recursive: true }); const g = `${y}.${randomBytes(3).toString('hex')}`; await writeFile(g, b); await yerineKoy(g, y); this.yazdigim.set(y, await an(y)); if (ad === SECENEK_DOSYASI) this.canli?.yolla({ tur: 'adim' });   // açık sayfa taslakları kendisi göstersin
   }
 }

@@ -1,0 +1,20 @@
+{
+  "client_id": "https://arsevan.studio/baglanti/arsevan-studio.json",
+  "client_name": "Arsevan Studio",
+  "client_uri": "https://arsevan.studio",
+  "redirect_uris": [
+    "http://127.0.0.1:5291/auth/callback",
+    "http://127.0.0.1:5292/auth/callback",
+    "http://127.0.0.1:5293/auth/callback",
+    "http://127.0.0.1:5294/auth/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none",
+  "application_type": "native"
+}

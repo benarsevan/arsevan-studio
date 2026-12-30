@@ -7,6 +7,11 @@ Bu klasördeki Arsevan-Studio dosyasına çift tıkla. Siyah bir pencere açıl�
 
 YAPAY ZEKÂM YAPSIN
 Karakterini anlatırsın, yapay zekâ çizer. Karakter yürür, konuşur, eşya tutar.
+1. Tarayıcıda açılan sayfada "Yapay zekâm yapsın"a, sonra "ChatGPT ile devam et"e bas.
+2. Hesabına gir ve izin ver, sonra sayfaya dönüp ne anlatmak istediğini yaz.
+3. Karakterini seç, konuşma metnini onayla, sesini kaydet. Kalanını o yapar.
+
+YAPAY ZEKÂ UYGULAMANI KULLANMAK İSTERSEN
 1. ChatGPT'nin Windows uygulamasını aç. Sol üstteki menüden Codex'i seç (kısayolu Alt+3).
 2. Ctrl+O'ya bas ve bu klasörü seç.
 3. Aşağıdaki dört satırı yapıştır, noktalı yere videoda ne anlatmak istediğini yaz.
@@ -16,7 +21,6 @@ Karakterden başla. Karakterimi tarif etmediysem önce nasıl biri olacağını 
 Videonun konusu: ...
 AGENTS.md dosyasını göremiyorsan başka bir şey yapma. Bana Codex'e geçip Ctrl+O ile klasörü açmamı söyle.
 
-4. Karakterini seç, konuşma metnini onayla, sesini kaydet. Kalanını o yapar.
 Claude Code veya Gemini CLI kullanıyorsan bu klasörü orada aç, aynı mesajı yaz.
 
 KENDİM YAPACAĞIM
@@ -27,6 +31,7 @@ Hazır bir karakter senin sesinle konuşur. Hesap açman gerekmez.
 
 NEREDE NE VAR
 Videom: şu an yaptığın video. Karakterim: karakterlerin. Videolarım: bütün videoların.
+Bağlantılar: ChatGPT ve istersen Suno, ElevenLabs, Higgsfield.
 Sayfayı kapattıysan Arsevan-Studio dosyasına yeniden çift tıkla, yaptıkların silinmez.
 Programı kapatmak için siyah pencereyi kapat.
 Sorun sürerse https://github.com/benarsevan/arsevan-studio/issues adresine yaz, bu klasördeki SORUN-RAPORU.txt dosyasını da ekle. GitHub hesabı gerekir, yazdığını herkes görür. Sesin ve yazdıkların raporda yoktur.
