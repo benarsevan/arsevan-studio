@@ -57,7 +57,7 @@ export class VideoIsleri {
     i.gelen += adet; this.gozle(i); const { surec, bitis } = i.kod, boru = surec.stdin!, oldu = () => boru.destroyed || surec.exitCode !== null || surec.signalCode !== null;
     // FFmpeg beklerken ölürse boru bir daha boşalmaz; sürecin bitişi de beklemeyi bitirir
     await i.yazim; if (!oldu() && !boru.write(veri)) { const dur = new AbortController(); i.yazim = Promise.race([once(boru, 'drain', { signal: dur.signal }), bitis]).catch(() => undefined).finally(() => dur.abort()); }
-    if (this.is !== i) throw new ArsHata(i.neden); if (oldu()) { if (surec.exitCode === null) surec.kill(); const h = await bitis.then(() => new Error('FFmpeg erken bitti'), (x: Error) => x); await this.kapat(i); console.error(h.message); throw new ArsHata(diskDoldu(h) ? 'ARS-106' : 'ARS-501'); } return i.gelen;
+    if (this.is !== i) throw new ArsHata(i.neden); if (oldu()) { if (surec.exitCode === null) surec.kill('SIGKILL'); const h = await bitis.then(() => new Error('FFmpeg erken bitti'), (x: Error) => x); await this.kapat(i); console.error(h.message); throw new ArsHata(diskDoldu(h) ? 'ARS-106' : 'ARS-501'); } return i.gelen;
   }
   async bitir(id: string): Promise<{ rapor: Rapor; ad: string }> {
     const i = this.bul(id); if (i.durum !== 'suruyor' || !i.kod || i.gelen !== i.kareler) { await this.kapat(i); throw new ArsHata('ARS-501', `${i.gelen}/${i.kareler} kare geldi.`); } i.durum = 'bitiyor'; this.gozle(i, BITIS * i.olcu.olcek ** 2);
@@ -75,7 +75,7 @@ export class VideoIsleri {
   }
   get mesgul() { return !!this.is; }
   private async kapat(i: Is) {
-    clearTimeout(i.gozcu); if (this.is === i) this.is = null; if (i.durum !== 'bitti') i.durum = 'iptal'; if (i.kod && i.kod.surec.exitCode === null) { i.kod.surec.kill(); await i.kod.bitis.catch(() => undefined); }
+    clearTimeout(i.gozcu); if (this.is === i) this.is = null; if (i.durum !== 'bitti') i.durum = 'iptal'; if (i.kod && i.kod.surec.exitCode === null) { i.kod.surec.kill('SIGKILL'); /* Linux'ta FFmpeg, girişi açıkken yumuşak kapatma isteğini bekletir ve hiç kapanmaz */ await i.kod.bitis.catch(() => undefined); }
     await rm(i.klasor, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch((h: Error) => console.error(`Geçici klasör silinemedi: ${h.message}`));
   }
 }
