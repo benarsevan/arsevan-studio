@@ -1,7 +1,7 @@
 /** "Bağlantılar": üstte ChatGPT, altında videoya müzik, ses ve resim katan servisler. Her satırda simge, ne işe yaradığı ve tek düğme durur. */
 import { api } from '../api.ts';
 import { cerceveli } from '../cerceve.ts';
-import { alan, baglanti, dugme, h, katli, kimlik } from '../dom.ts';
+import { alan, baglanti, dugme, h, kimlik } from '../dom.ts';
 import { type BaglantiHaberi, girisAc, haberHatasi, type ServisDurumu, yardimci } from '../yardimci.ts';
 import { duyuru } from './ortak.ts';
 import { pencere } from './pencere.ts';
@@ -23,13 +23,19 @@ async function baslat(id: string, ad: string, bilgi: { yaz: (x: Node | string | 
   try { const adres = await girisAc(id); bilgi.yaz(adres ? h('p', {}, 'Tarayıcın yeni sekmeyi açmadı. ', disBaglanti(`${ad} girişini aç`, adres)) : `Açılan sekmede ${ad} hesabına gir ve izin ver. Sonra buraya dön.`); } catch (x) { bilgi.hata(x); }
 }
 
+/** Hesabın açtığı modeller. Sohbetin altında ve Bağlantılar'da durur; seçim sonraki cevaptan başlar. Açık liste kapanmasın diye yalnız değişince yeniden çizilir. */
+export function modelSecici(hata: (x: unknown) => void): { yer: HTMLElement; ciz: (kapali?: boolean) => void } {
+  const id = kimlik('model'), kutu = h('select', { id, onchange: () => { api.surumSec(kutu.value).then(() => yardimci.al(), (x: unknown) => { kutu.value = yardimci.chatgpt.surum; hata(x); }); } }), yer = h('div', { sinif: 'model' }, h('label', { for: id }, 'Model'), kutu); let iz = '';
+  return { yer, ciz: (kapali = false) => { const { bagli, surumler, surum } = yardimci.chatgpt, y = JSON.stringify(surumler); if (y !== iz) { iz = y; kutu.replaceChildren(...surumler.map((s) => h('option', { value: s.deger }, s.ad))); } if (kutu.value !== surum) kutu.value = surum; kutu.disabled = kapali; yer.hidden = !bagli || !surumler.length; } };
+}
+
 export function baglantilarKur(b: { sohbet: () => void }): Sayfa {
   const bilgi = duyuru(), govde = h('div', { sinif: 'bGovde' }), yer = h('main', { sinif: 'sayfa baglantilar', 'aria-labelledby': 'bBaslik', hidden: true }, h('header', {}, h('h1', { id: 'bBaslik', tabindex: -1 }, 'Bağlantılar')), bilgi.yer, govde);
   const yap = (is: Promise<unknown>, soz = '') => { is.then(() => yardimci.al()).then(() => bilgi.yaz(soz || null), bilgi.hata); };
   function chatgpt(): HTMLElement {
-    const c = yardimci.chatgpt, secenek = () => { const id = kimlik('surum'); return h('div', { sinif: 'alan yan' }, h('label', { for: id }, 'ChatGPT sürümü'), h('select', { id, onchange: (e: Event) => yap(api.surumSec((e.target as HTMLSelectElement).value)) }, ...c.surumler.map((s) => h('option', { value: s.deger, selected: s.deger === c.surum }, s.ad)))); };
+    const c = yardimci.chatgpt, model = modelSecici(bilgi.hata); model.ciz(yardimci.calisiyor);
     const kes = dugme('Bağlantıyı kes', () => { api.kes('chatgpt').then(async (y) => { await yardimci.al(); bilgi.yaz(y.kapandi === false ? h('p', {}, 'Bu programdan çıkıldı. ChatGPT tarafında da kapandığını doğrulayamadım. ', disBaglanti('ChatGPT ayarlarından kaldır', 'https://chatgpt.com/settings')) : 'ChatGPT bağlantısı kesildi. Videoların ve sohbetin duruyor.'); }).catch(bilgi.hata); }, 'sade');
-    return cerceveli(h('section', { sinif: 'bAna', 'aria-label': 'ChatGPT' }, servisSimgesi('chatgpt', 'ChatGPT'), h('div', { sinif: 'kat' }, h('h2', {}, 'ChatGPT'), ...(c.bagli ? [h('p', { sinif: 'bagliSoz' }, `Bağlı${c.eposta ? `: ${c.eposta}` : ''}`), h('p', {}, 'Karakterini ve sahnelerini çizer. Kendi planın kullanılır.'), h('div', { sinif: 'sira' }, dugme('Sohbeti aç', b.sohbet, 'ana'), disBaglanti('Kullanımı yönet', KULLANIM), kes), c.surumler.length > 1 && katli('Sürümü değiştir', secenek())]
+    return cerceveli(h('section', { sinif: 'bAna', 'aria-label': 'ChatGPT' }, servisSimgesi('chatgpt', 'ChatGPT'), h('div', { sinif: 'kat' }, h('h2', {}, 'ChatGPT'), ...(c.bagli ? [h('p', { sinif: 'bagliSoz' }, `Bağlı${c.eposta ? `: ${c.eposta}` : ''}`), h('p', {}, 'Karakterini ve sahnelerini çizer. Kendi planın kullanılır.'), h('div', { sinif: 'sira' }, dugme('Sohbeti aç', b.sohbet, 'ana'), disBaglanti('Kullanımı yönet', KULLANIM), kes), model.yer]
       : c.izinsiz ? [h('p', {}, 'Hesabına girdin ama planını kullanma izni kapalı. Yardımcının çalışması için bu izin gerekir.'), h('div', { sinif: 'sira' }, chatgptDugmesi(bilgi), kes)]
       : [h('p', {}, 'Karakterini ve sahnelerini çizer. Kendi planın kullanılır.'), chatgptDugmesi(bilgi)]))), 3);
   }

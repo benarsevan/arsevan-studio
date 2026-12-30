@@ -4,7 +4,7 @@ import { cerceveli } from '../cerceve.ts';
 import { dosyaSec, dugme, h } from '../dom.ts';
 import { ArsHata, hataKoduMu } from '../hatalar.ts';
 import { type Mesaj, yardimci } from '../yardimci.ts';
-import { chatgptDugmesi, disBaglanti, KULLANIM } from './baglantilar.ts';
+import { chatgptDugmesi, disBaglanti, KULLANIM, modelSecici } from './baglantilar.ts';
 import { duyuru, hataKutusu } from './ortak.ts';
 import { cizgi, servisSimgesi } from './simge.ts';
 
@@ -13,7 +13,7 @@ const dosyaAdi = (yol: string) => yol.split('/').at(-1)!, resimMi = (yol: string
 export interface SohbetSayfasi { yer: HTMLElement; acik: () => boolean; /** ilk: hemen gönderilecek mesaj */ ac: (ilk?: string) => void; kapat: () => void }
 
 export function sohbetKur(b: { /** sohbet açıldı veya kapandı */ degisti: () => void; /** kişinin kayıtlı karakteri varsa adı */ karakter: () => string }): SohbetSayfasi {
-  const bilgi = duyuru(), liste = h('div', { sinif: 'ySohbet', role: 'log', 'aria-label': 'Sohbet', tabindex: 0 }), hal = h('p', { sinif: 'yHal', role: 'status' }), ekYeri = h('div', { sinif: 'yEkler' }), alt = h('p', { sinif: 'yPlan not' }, 'ChatGPT planın kullanılıyor. ', disBaglanti('Kullanımı yönet', KULLANIM));
+  const bilgi = duyuru(), liste = h('div', { sinif: 'ySohbet', role: 'log', 'aria-label': 'Sohbet', tabindex: 0 }), hal = h('p', { sinif: 'yHal', role: 'status' }), ekYeri = h('div', { sinif: 'yEkler' }), model = modelSecici(bilgi.hata), alt = h('div', { sinif: 'yPlan not' }, model.yer, h('p', {}, 'ChatGPT planın kullanılıyor. ', disBaglanti('Kullanımı yönet', KULLANIM)));
   const kutu = h('textarea', { rows: 1, 'aria-label': 'Yardımcına yaz', placeholder: 'Buraya yaz', maxlength: 20_000, oninput: () => boyla(), onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); gonder(); } } });
   const yolla = h('button', { type: 'button', sinif: 'dugme yYolla', 'aria-label': 'Gönder', onclick: () => gonder() }, cizgi('yolla')), dur = h('button', { type: 'button', sinif: 'dugme yYolla', 'aria-label': 'Durdur', hidden: true, onclick: () => { api.sohbetIsi('dur').catch(bilgi.hata); } }, cizgi('dur')), ek = dosyaSec('', EK_TURU, (l) => void dosyaKoy(l), 'yEk', true); ek.append(cizgi('ek'), h('span', { sinif: 'gizli' }, 'Dosya ekle'));
   const yaz = cerceveli(h('div', { sinif: 'yYaz kutu' }, ek, kutu, dur, yolla), 3), form = h('div', { sinif: 'yAlt' }, bilgi.yer, ekYeri, yaz, alt), yeni = dugme('Yeni sohbet', () => { api.sohbetIsi('sifirla').then(() => { sonNo = -1; kutu.focus(); }, bilgi.hata); }, 'sade');
@@ -52,7 +52,7 @@ export function sohbetKur(b: { /** sohbet açıldı veya kapandı */ degisti: ()
     if (!l.length) { const k = b.karakter(); liste.append(h('div', { sinif: 'yBos kat' }, h('p', { sinif: 'buyuk' }, 'Nasıl bir video yapalım?'), h('p', {}, 'Aklındakini aşağıya yaz. Karakterini birlikte seçeriz, metnini yazarım, sahnelerini çizerim. Sesini sen kaydedersin.'), h('div', { sinif: 'ySecenek' }, ...[...(k ? [`${k} ile yeni bir video yapalım`] : []), ...BASLANGIC].map((s) => dugme(s, () => gonder(s), 'orta'))))); }
     if (c.bilgi && !liste.querySelector('.yIlk')) liste.prepend(h('div', { sinif: 'uyari bilgi yIlk' }, h('span', {}, 'Buradaki işler ChatGPT planından kullanır. Ne kadar kullandığını ChatGPT ayarlarında görürsün.'), dugme('Tamam', bilgiyiKaldir, 'sade')));
     if (!c.bagli && !liste.querySelector('.yBagla') && !l.some((m) => m.tur === 'hata')) liste.append(h('div', { sinif: 'kat yBagla' }, h('p', {}, 'Devam etmek için ChatGPT hesabına bağlan.'), chatgptDugmesi(bilgi))); else if (c.bagli) liste.querySelector('.yBagla')?.remove();
-    hal.textContent = calisiyor ? `${yardimci.is || 'Düşünüyor'}…` : ''; hal.classList.toggle('bekler', l.some((m) => m.tur === 'onay' && m.hal === 'bekliyor')); dur.hidden = !calisiyor; yolla.hidden = calisiyor; form.hidden = !c.bagli && !l.length; alt.hidden = !c.bagli; yeni.hidden = !l.length || calisiyor; for (const d of liste.querySelectorAll<HTMLButtonElement>('.ySecenek button')) d.disabled = calisiyor; if (kalsin || kisiYazdi) dibe();
+    hal.textContent = calisiyor ? `${yardimci.is || 'Düşünüyor'}…` : ''; hal.classList.toggle('bekler', l.some((m) => m.tur === 'onay' && m.hal === 'bekliyor')); dur.hidden = !calisiyor; yolla.hidden = calisiyor; form.hidden = !c.bagli && !l.length; alt.hidden = !c.bagli; model.ciz(calisiyor); yeni.hidden = !l.length || calisiyor; for (const d of liste.querySelectorAll<HTMLButtonElement>('.ySecenek button')) d.disabled = calisiyor; if (kalsin || kisiYazdi) dibe();
   }
   yardimci.addEventListener('degisti', ciz); yardimci.addEventListener('baglanti', () => { if (!yer.hidden && yardimci.chatgpt.bagli) bilgi.yaz(null); });
   function kapat(): void { if (yer.hidden) return; yer.hidden = true; b.degisti(); }
