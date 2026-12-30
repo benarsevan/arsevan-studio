@@ -3,6 +3,8 @@
 **[Programı indir: Arsevan-Studio.zip](https://github.com/benarsevan/arsevan-studio/releases/latest/download/Arsevan-Studio.zip)**
 GitHub'ın "Download ZIP" düğmesi ve "Source code (zip)" bağlantısı programı değil, kaynak kodunu indirir.
 
+**ChatGPT'ye programın içinden bağlanma ve "Bağlantılar" sekmesi 0.2 sürümüyle gelecek.** İndirdiğin sürüm 0.1.1 ise ve işi yapay zekâya yaptıracaksan [kendi uygulamasıyla](#başka-bir-yapay-zekâ-uygulaması-kullanıyorsan) yaptır.
+
 **Hazır program şimdilik yalnız Windows 10 ve 11'de çalışır.** macOS ve Linux'ta kaynak koddan açılır, orada yapay zekâya yaptırma ve sesi yazıya dökme henüz çalışmaz. Telefon ve tablet sürümü yok.
 
 Başından geçen bir olayı kendi sesinle anlatırsın. Program sesini, bir çizgi film karakterinin oynadığı dikey videoya çevirir. Kod bilmen gerekmez, her şey kendi bilgisayarında olur.

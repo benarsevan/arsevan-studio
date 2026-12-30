@@ -53,8 +53,10 @@ const metin = (v: unknown) => (typeof v === 'string' ? v : ''), liste = (v: unkn
 /** İki adres aynı kuruluşun mu? api.us.ornek.com ile ornek.com aynıdır. */
 const kurum = (adres: string) => new URL(adres).hostname.split('.').slice(/\.(?:com|co|org|net|gov|edu|ac)\.[a-z]{2}$/.test(new URL(adres).hostname) ? -3 : -2).join('.');
 const kaynakBilgisi = (u: URL): string[] => [`${u.origin}/.well-known/oauth-protected-resource${u.pathname.replace(/\/$/, '')}`, `${u.origin}/.well-known/oauth-protected-resource`];
+/** Bilgi bu adres için mi? Aynı sunucudaki başka bir servisin bilgisi bu servise giriş koydurmaz. */
+const kapsar = (kaynak: string, u: URL): boolean => { if (!URL.canParse(kaynak)) return false; const k = new URL(kaynak), y = k.pathname.replace(/\/$/, ''); return k.origin === u.origin && (u.pathname === y || u.pathname.startsWith(`${y}/`)); };
 /** Araçlarının listesini herkese gösteren servis de giriş isteyebilir (CapCut böyle). Bunu kendi giriş bilgisinde yazar. */
-export async function girisIster(adres: string, ag: Ag = {}): Promise<boolean> { for (const a of kaynakBilgisi(new URL(adres))) if (liste((await jsonAl(a, ag))?.authorization_servers).length) return true; return false; }
+export async function girisIster(adres: string, ag: Ag = {}): Promise<boolean> { const u = new URL(adres); for (const a of kaynakBilgisi(u)) { const k = await jsonAl(a, ag); if (liste(k?.authorization_servers).length && kapsar(metin(k!.resource), u)) return true; } return false; }
 export async function girisYeriBul(adres: string, izinBasligi: string, ag: Ag = {}): Promise<GirisYeri> {
   const u = new URL(adres), soylenen = /resource_metadata="([^"]+)"/i.exec(izinBasligi)?.[1]; let k: Record<string, unknown> | null = null; for (const a of [soylenen, ...kaynakBilgisi(u)]) if (a && (k = await jsonAl(a, ag))) break;
   const kaynak = metin(k?.resource) || adres; if (new URL(kaynak).origin !== u.origin) throw new ArsHata('ARS-806', 'Servisin giriş bilgisi kendi adresiyle uyuşmuyor.');

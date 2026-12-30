@@ -40,7 +40,7 @@ import { GORUNUS_DOSYASI, hataYaz, type IsBaglami, isYaz, karakterSec, komut as 
 import { MALZEME, malzemeDegis, malzemeOku, malzemeYollari, sahneAnlari, sahneOzeti, sahneYaz } from './sahne.ts';
 import { basKes, govdeSablonu, kolSablonu, SABLONLAR } from './sablon.ts';
 import { svgCiz } from './svg.ts';
-import { bosKlasor, DENETIM_DOSYASI, denetimCoz, KARAKTER_DOSYASI, type KlasorHali, karakterKlasoru, klasorHali, siradakiAdim, videoDosyalari } from './sirada.ts';
+import { bosKlasor, DENETIM_DOSYASI, denetimCoz, KAGITLAR, KARAKTER_DOSYASI, type KlasorHali, karakterKlasoru, klasorHali, siradakiAdim, videoDosyalari } from './sirada.ts';
 
 type Sonuc = Omit<AjanSonucu, 'tamam' | 'video'> & { video?: { id: string; ad: string } };
 const d = new Durum(), cizer = new Cizer(); let is: AjanIsi, sonHaber = 0;
@@ -150,7 +150,8 @@ async function karakterCiz(): Promise<Sonuc> {
     await pafta('karakter-secenek.png', kareler, 3, 420); return { metin: [`${l.length} taslak çizildi: calisma/karakter-secenek.png. Aç ve bak, bozuk olanı düzeltip yeniden çiz.`, ...sorun].join('\n') };
   }
   if (s.asama === 'yan') { const [yol, svg, satir] = l[0]!; haber('Yan duruş çiziliyor.'); const { t, k } = await kesim(yol, svg, satir); yanDurus = { svg, t }; if ('sorun' in k) return dur(`${yol.split('/').at(-2)}: ${k.sorun}. Karakterin dosyasında boynu açıkça görünür yap, omuzları boyundan geniş tut. Sonra aynı komutu yeniden çalıştır.`); return { metin: '', veri: { kesim: k.kayit.bas } }; }
-  const klasor = l[0]![0].split('/').slice(0, -1).join('/'), y = await cizYaz(l, klasor); yanDurus = null;
+  // Kağıt adları çizim kodundan gelir; beklenmeyen ad klasördeki başka bir dosyanın yerine geçemez
+  const klasor = l[0]![0].split('/').slice(0, -1).join('/'), baska = l.slice(1).find(([yol]) => !KAGITLAR.some((k) => yol === `${klasor}/${k}`)); if (baska) return dur(`Çizim beklenmeyen bir kağıt verdi: ${baska[0]}`); const y = await cizYaz(l, klasor); yanDurus = null;
   // Kesim yeri çizim takımından geldiyse yan duruşun iziyle yazılır, denetim onu yeniden tahmin etmez
   const bas = typeof s.kesim === 'string' ? kayitCoz({ surum: 1, bas: JSON.parse(s.kesim) }) : null; if (bas) await klasoreYaz(`${klasor}/kukla.json`, new Blob([JSON.stringify({ ...bas, iz: (await parmakIzi(await (await dosyaAl(l[0]![0])).arrayBuffer())).slice(0, 24) }, null, 1)], { type: 'application/json' }));
   return { metin: y.length ? `Çizildi: ${y.map((x) => x.split('/').at(-1)).join(', ')}.` : 'Çizim değişmemiş, kağıtlar aynı.', veri: { suren: !!suren() && d.proje.karakter.klasor === klasor } };
