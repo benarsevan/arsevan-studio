@@ -8,7 +8,7 @@ import { pencere } from './pencere.ts';
 import { marka, servisSimgesi } from './simge.ts';
 import type { Sayfa } from './ust.ts';
 
-export const KULLANIM = 'https://chatgpt.com/settings/usage', DEVAM = 'ChatGPT ile devam et';
+export const KULLANIM = 'https://chatgpt.com/settings/usage', DEVAM = 'ChatGPT ile devam et', YALNIZ_WINDOWS = 'ChatGPT’ye çizdirme şimdilik yalnız Windows’ta çalışıyor. Bu bilgisayarda hazır bir karakteri kendi sesinle konuşturabilirsin.';
 /** ne: videoya ne katar. gerek: hangi hesap yeter. 30.12.2026'da servislerin kendi sayfalarına bakıldı. */
 const SOZ: Record<string, { ne: string; gerek: string }> = {
   suno: { ne: 'Müzik yapar.', gerek: 'Ücretsiz hesap yeter.' }, elevenlabs: { ne: 'Ses efekti ve müzik yapar.', gerek: 'Hesap gerekir.' }, higgsfield: { ne: 'Arka plan ve eşya çizer.', gerek: 'Ücretli üyelik gerekir.' },
@@ -37,6 +37,7 @@ export function baglantilarKur(b: { sohbet: () => void }): Sayfa {
     const kes = dugme('Bağlantıyı kes', () => { api.kes('chatgpt').then(async (y) => { await yardimci.al(); bilgi.yaz(y.kapandi === false ? h('p', {}, 'Bu programdan çıkıldı. ChatGPT tarafında da kapandığını doğrulayamadım. ', disBaglanti('ChatGPT ayarlarından kaldır', 'https://chatgpt.com/settings')) : 'ChatGPT bağlantısı kesildi. Videoların ve sohbetin duruyor.'); }).catch(bilgi.hata); }, 'sade');
     return cerceveli(h('section', { sinif: 'bAna', 'aria-label': 'ChatGPT' }, servisSimgesi('chatgpt', 'ChatGPT'), h('div', { sinif: 'kat' }, h('h2', {}, 'ChatGPT'), ...(c.bagli ? [h('p', { sinif: 'bagliSoz' }, `Bağlı${c.eposta ? `: ${c.eposta}` : ''}`), h('p', {}, 'Karakterini ve sahnelerini çizer. Kendi planın kullanılır.'), h('div', { sinif: 'sira' }, dugme('Sohbeti aç', b.sohbet, 'ana'), disBaglanti('Kullanımı yönet', KULLANIM), kes), model.yer]
       : c.izinsiz ? [h('p', {}, 'Hesabına girdin ama planını kullanma izni kapalı. Yardımcının çalışması için bu izin gerekir.'), h('div', { sinif: 'sira' }, chatgptDugmesi(bilgi), kes)]
+      : !yardimci.cizebilir ? [h('p', {}, YALNIZ_WINDOWS)]
       : [h('p', {}, 'Karakterini ve sahnelerini çizer. Kendi planın kullanılır.'), chatgptDugmesi(bilgi)]))), 3);
   }
   function satir(s: ServisDurumu): HTMLElement {
@@ -48,7 +49,7 @@ export function baglantilarKur(b: { sohbet: () => void }): Sayfa {
   }
   /** Kişi bir şey seçerken liste yeniden çizilmez; yalnız gösterilen bilgi değiştiyse çizilir. */
   let iz = ''; function ciz(): void {
-    const y = JSON.stringify([yardimci.chatgpt, yardimci.servisler]); if (yer.hidden || y === iz) return; iz = y; const acik = govde.contains(document.activeElement);
+    const y = JSON.stringify([yardimci.chatgpt, yardimci.servisler, yardimci.cizebilir]); if (yer.hidden || y === iz) return; iz = y; const acik = govde.contains(document.activeElement);
     govde.replaceChildren(chatgpt(), h('h2', {}, 'İsteğe bağlı servisler'), h('p', {}, 'Kredi harcamadan önce sana sorulur.'), h('ul', { sinif: 'bListe' }, ...yardimci.servisler.map(satir)), dugme('Başka servis ekle', ekle, 'sade')); if (acik) yer.querySelector('h1')!.focus({ preventScroll: true });
   }
   yardimci.addEventListener('degisti', ciz); yardimci.addEventListener('baglanti', (e) => { const { id, hata } = (e as CustomEvent<BaglantiHaberi>).detail; if (yer.hidden) return; if (hata) bilgi.hata(haberHatasi(hata)); else bilgi.yaz(id === 'chatgpt' ? 'ChatGPT bağlandı. "Sohbeti aç"a bas ve videonu anlat.' : `${yardimci.servisler.find((s) => s.id === id)?.ad ?? 'Servis'} bağlandı. Sohbette istemen yeter.`); });
