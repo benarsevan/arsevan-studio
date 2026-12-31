@@ -113,7 +113,7 @@ Sesini ilk kaydettiğinde tarayıcı mikrofon için izin sorar. "Siteyi ziyaret 
 
 Program siyah pencere açıkken çalışır. Onu küçültebilirsin, kapatırsan program da kapanır. Sekmeyi kapattıysan `Arsevan-Studio` dosyasına yeniden çift tıkla, yaptıkların durur.
 
-**Yeni sürüme geçmek için:**
+**Yeni sürüme geçmek için:** Yeni sürüm çıkınca programın üstünde "Yeni sürüm çıktı" yazar. Program kendini güncellemez, yenisini sen indirirsin.
 
 1. Siyah pencereyi ve programın sekmesini kapat. [Yeni ZIP'i](https://github.com/benarsevan/arsevan-studio/releases/latest/download/Arsevan-Studio.zip) yeni bir klasöre ayıkla, örneğin `C:\ArsevanStudio-2`.
 2. Eski klasördeki `dosyalar`, `karakterler` ve `videolar` klasörlerini yeni klasöre kopyala, sonra oradaki `Arsevan-Studio` dosyasına çift tıkla. Video programı bir kez daha iner.
@@ -247,7 +247,7 @@ Kendin yapıyorsan gerekmez. Sayfadaki Gemini anahtarı isteğe bağlıdır. O a
 ## Gizlilik
 
 - Program yalnız bu bilgisayardan açılır, ağdaki başka bir cihaz bağlanamaz.
-- Programı kendin kullanırken sesin, resmin ve videon bilgisayarından çıkmaz. Sesin de bu bilgisayarda yazıya dökülür. Program parçaları bir kez indirilir. Bunun dışında internete yalnız onayladığın Gemini isteği gider.
+- Programı kendin kullanırken sesin, resmin ve videon bilgisayarından çıkmaz. Sesin de bu bilgisayarda yazıya dökülür. Program parçaları bir kez indirilir. Sayfa açılınca program GitHub'a yeni sürüm var mı diye sorar. Bu soruda senin veya videonun bilgisi yoktur, GitHub yalnız internet adresini (IP) görür. Bunun dışında internete yalnız onayladığın Gemini isteği gider.
 - Videoyu ChatGPT'ye yaptırırsan ChatGPT ona yazdıklarını, sohbete eklediğin resimleri, sesinden çıkan yazıyı, çizimleri ve videodan alınan kareleri görür. Bu klasördeki öbür dosyaları da açabilir, o yüzden buraya videoyla ilgisi olmayan dosya koyma. Program ses dosyanı ChatGPT'ye göndermez. Claude ve Gemini için de aynısı geçerlidir.
 - Bağladığın bir servise yardımcının ondan istediği işin bilgisi gider. Üretim ve değişiklikten önce onay kutusu çıkar, giden bilginin tamamı orada yazar. Şarkı listene bakmak gibi yalnız okuyan işler sorulmadan yapılır.
 - Şifreni program görmez, hesabına ChatGPT'nin veya servisin kendi sayfasında girersin. Giriş izni ve sohbetin `%LOCALAPPDATA%\ArsevanStudio` klasöründe durur. Oradaki `baglantilar.json` dosyasını kimseye verme. "Bağlantıyı kes"e basınca izin silinir.
