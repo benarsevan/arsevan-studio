@@ -3,7 +3,9 @@
 **[Programı indir: Arsevan-Studio.zip](https://github.com/benarsevan/arsevan-studio/releases/latest/download/Arsevan-Studio.zip)**
 GitHub'ın "Download ZIP" düğmesi ve "Source code (zip)" bağlantısı programı değil, kaynak kodunu indirir.
 
-**Hazır program şimdilik yalnız Windows 10 ve 11'de çalışır.** macOS ve Linux'ta kaynak koddan açılır, orada yapay zekâya yaptırma ve sesi yazıya dökme henüz çalışmaz. Telefon ve tablet sürümü yok.
+**Windows, Mac ve Linux'ta çalışır.** Windows'ta ZIP'i indirip çift tıklarsın. Mac'te birkaç komutla açılır, adımları [arsevan.studio/indir](https://arsevan.studio/indir#mac) sayfasında. Linux için [geliştirici notlarına](belgeler/GELISTIRICI.md) bak.
+
+ChatGPT artık programın içinde: hesabınla girersin, karakterini ve sahnelerini o çizer. Bu bölüm ve sesini yazıya dökme şimdilik yalnız Windows'ta çalışır. Mac'te ve Linux'ta hazır bir karakteri veya kendi resmini konuşturursun. Telefon ve tablet sürümü yok.
 
 Başından geçen bir olayı kendi sesinle anlatırsın. Program sesini, bir çizgi film karakterinin oynadığı dikey videoya çevirir. Kod bilmen gerekmez, her şey kendi bilgisayarında olur.
 
@@ -13,7 +15,7 @@ Başından geçen bir olayı kendi sesinle anlatırsın. Program sesini, bir çi
 <tr><th width="50%">Yapay zekâm yapsın</th><th width="50%">Kendim yapacağım</th></tr>
 <tr><td valign="top">
 
-Karakterin senin anlattığın gibi çizilir. Yürür, konuşur, göz kırpar, eşya tutar. Hikâyenin geçtiği yer ve eşyalar da çizilir. ChatGPT hesabı ister.
+Karakterin senin anlattığın gibi çizilir. Yürür, konuşur, göz kırpar, eşya tutar. Hikâyenin geçtiği yer ve eşyalar da çizilir. ChatGPT hesabı ister, şimdilik Windows'ta çalışır.
 
 1. [ZIP'i indir](https://github.com/benarsevan/arsevan-studio/releases/latest/download/Arsevan-Studio.zip), "Tümünü ayıkla" de.
 2. `Arsevan-Studio` dosyasına çift tıkla.
@@ -24,7 +26,7 @@ Karakterin senin anlattığın gibi çizilir. Yürür, konuşur, göz kırpar, e
 
 </td><td valign="top">
 
-Hazır bir karakter veya kendi resmin konuşur. Hesap gerekmez.
+Hazır bir karakter veya kendi resmin konuşur. Hesap gerekmez. Mac'te programı [bu adımlarla](https://arsevan.studio/indir#mac) aç, sonra 3. adımdan devam et.
 
 1. [ZIP'i indir](https://github.com/benarsevan/arsevan-studio/releases/latest/download/Arsevan-Studio.zip), "Tümünü ayıkla" de.
 2. `Arsevan-Studio` dosyasına çift tıkla.
@@ -81,7 +83,7 @@ Yapay zekâya "karakterimin klasörünü hazırla" dersen `karakterler` klasör�
 
 ### Neler gerekir?
 
-- Windows 10 veya 11, 64 bit
+- Bilgisayar: Windows 10 veya 11 (64 bit), M1 veya daha yeni işlemcili Mac ya da Linux
 - İlk açılışta internet, yaklaşık 160 MB iner. Sesini programa yazdırırsan bir kez 199 MB daha iner
 - Mikrofon veya hazır bir ses dosyası
 - Yaklaşık 1 GB boş yer. Kurulu hâli 0,5 GB tutar, kalanı videolarına yeter
@@ -89,11 +91,11 @@ Yapay zekâya "karakterimin klasörünü hazırla" dersen `karakterler` klasör�
 
 Windows'ta başka bir program kurman gerekmez. Python, Node.js veya video programı aranmaz, gerekenler ilk açılışta bu klasöre iner. Sayfa Chrome veya Edge'de çalışır, Edge Windows ile birlikte gelir.
 
-macOS veya Linux kullanıyorsan programı kaynak koddan açarsın. Orada Node.js ve FFmpeg'i kendin kurarsın, adımları [geliştirici notlarında](belgeler/GELISTIRICI.md) yazar.
+Mac'te ve Linux'ta önce Node.js ve FFmpeg'i kurarsın, sonra programı `npm start` ile açarsın. Mac adımları [arsevan.studio/indir](https://arsevan.studio/indir#mac) sayfasında, Linux adımları [geliştirici notlarında](belgeler/GELISTIRICI.md).
 
 ![Programın ilk ekranı: videoyu yapay zekân hazırlar ya da sen kendin yaparsın](belgeler/ekran.png)
 
-## Kurulum
+## Windows'ta kurulum
 
 ```
 ZIP'i indir → "Tümünü ayıkla" de → Arsevan-Studio'ya çift tıkla
@@ -152,7 +154,7 @@ Kim konuşsun? → Arkasında ne olsun? → Ne anlatsın? → Videon
 
 1. **Kim konuşsun?** Kedi Şevket zaten seçili. İstersen at Doru'yu veya deveyi seç. "Devam"a bas veya önce "Örnek videoyu izle" de.
 2. **Arkasında ne olsun?** Bir yer seç veya "Kendi resmim" ile kendi resmini koy.
-3. **Ne anlatsın?** "Kaydı başlat"a bas, konuş, "Bitir" de. 10-20 saniye yeter. Telefonundaki bir ses dosyasını da seçebilirsin (m4a, mp3, ogg, wav).
+3. **Ne anlatsın?** "Kaydı başlat"a bas, konuş, "Bitir" de. 10-20 saniye yeter. Mikrofonunu da aynı ekrandan seçersin. Telefonundaki bir ses dosyasını da seçebilirsin (m4a, mp3, ogg, wav).
 4. **Videon.** Kamera hareketlerini program ayarlar. "Önce ekranda izle" ile bak, sonra "Videoyu yap"a bas ve sayfayı açık tut. Bitince "Videoyu indir" ile al.
 
 Sayfanın üstünde dört sekme vardır. "Videom" şu an yaptığın videodur. Karakterlerin "Karakterim"de, bütün videoların "Videolarım"da durur. ChatGPT'yi ve öbür servisleri "Bağlantılar"dan yönetirsin.

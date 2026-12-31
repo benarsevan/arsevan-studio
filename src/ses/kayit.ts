@@ -1,6 +1,7 @@
 /** Tarayıcının ses işleri: dosyayı çözer, mikrofondan kaydeder. Ses yalnız bu bilgisayardaki sunucuya yazılır. */
 import { ArsHata } from '../hatalar.ts';
 import { HZ, SINIR } from '../ortak.ts';
+import { acikMikrofon, mikrofonAc } from './mikrofon.ts';
 import { tekKanal, tepeDb } from './wav.ts';
 
 /** Sesi 48 kHz tek kanala çevirir. */
@@ -18,15 +19,16 @@ export async function muzikAc(dosya: Blob): Promise<Float32Array> { if (dosya.si
 export class AcilmayanKayit extends ArsHata { readonly adres: string; constructor(ham: Blob) { super('ARS-301'); this.adres = URL.createObjectURL(ham); } }
 /** Bazı mikrofonlar, özellikle kablosuzlar, geç uyanır. Bu sürede (ms) hiç ses gelmezse kayıt başlamaz. */
 const ILK_SES = 5000;
-export interface Kayit { bitir: () => Promise<Float32Array>; vazgec: () => void; duzey: () => number }
+export interface Kayit { /** dinlenen mikrofonun adı */ mikrofon: string; bitir: () => Promise<Float32Array>; vazgec: () => void; duzey: () => number }
 /** sureDoldu: kayıt sınırına gelince veya mikrofon çıkarılınca çağrılır; o ana kadarki ses durur. */
 export async function kaydet(sureDoldu: () => void): Promise<Kayit> {
-  let akis: MediaStream; try { akis = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } }); } catch (x) { throw new ArsHata((x as Error).name === 'NotFoundError' ? 'ARS-305' : 'ARS-304'); }
+  let akis: MediaStream; try { akis = await mikrofonAc(); } catch (x) { throw new ArsHata((x as Error).name === 'NotFoundError' ? 'ARS-305' : 'ARS-304'); }
   // Kaydedici son parçayı "stop" olayından hemen önce verir, bu yüzden ses yalnız o olaydan sonra okunur. Mikrofon çıkarılınca durum "inactive" olur ama son parça daha gelmemiştir
   const parca: Blob[] = [], k = new MediaRecorder(akis), ctx = new AudioContext(), olcer = ctx.createAnalyser(), dalga = new Float32Array(1024); olcer.fftSize = 1024; ctx.createMediaStreamSource(akis).connect(olcer);
   const durdu = new Promise<void>((r) => k.addEventListener('stop', () => r())), ilk = new Promise<boolean>((r) => { const bekle = setTimeout(() => r(false), ILK_SES); k.ondataavailable = (e) => { if (!e.data.size) return; parca.push(e.data); clearTimeout(bekle); r(true); }; void durdu.then(() => { clearTimeout(bekle); r(false); }); }); k.start(250); for (const t of akis.getTracks()) t.onended = sureDoldu; const sayac = setTimeout(sureDoldu, SINIR.sesMs - 500), kapat = () => { clearTimeout(sayac); akis.getTracks().forEach((t) => t.stop()); void ctx.close(); };
   if (!(await ilk)) { if (k.state !== 'inactive') k.stop(); kapat(); throw new ArsHata('ARS-303'); }   // hiç ses vermeyen mikrofonun kaydı boş kalır; kişi boşuna konuşmasın
   return {
+    mikrofon: acikMikrofon(akis),
     duzey: () => { olcer.getFloatTimeDomainData(dalga); let t = 0; for (const x of dalga) t = Math.max(t, Math.abs(x)); return Math.min(1, t * 1.6); },
     vazgec: () => { if (k.state !== 'inactive') k.stop(); kapat(); },
     bitir: async () => { if (k.state !== 'inactive') k.stop(); await durdu; kapat(); const ham = new Blob(parca, { type: k.mimeType }); let pcm: Float32Array; try { pcm = await coz(await ham.arrayBuffer()); } catch { throw new AcilmayanKayit(ham); } return denetle(pcm.subarray(0, (SINIR.sesMs / 1000) * HZ), EN_AZ); },
