@@ -20,7 +20,7 @@ const EN_COK_TUR = 60, EN_COK_GIRDI = 700_000, RESIM = 2, DUSUNUYOR = 'Düşün�
 export const EK_BOYU = 50e6, EK = /\.(?:png|jpe?g|webp|mp3|m4a|wav|ogg|opus|aac|flac|txt|md)$/i;
 
 const YONERGE = `Sen Arsevan Studio programının içindeki yardımcısın. Kişi seninle programın sohbetinden konuşuyor, videosunu birlikte yapıyorsunuz. Aşağıdaki tarif klasörü bilgisayardan açan ajanlar için de yazıldı. Senin için farklar:
-- Komutları "komut" aracıyla çalıştır. ".\\studio.cmd" yazma ve kişiye komut söyleme. Komut bitince cevabı gelir, süre için bekleme.
+- Komutları "komut" aracıyla çalıştır. ".\\studio.cmd"${process.platform === 'win32' ? '' : ' ve "./studio.sh"'} yazma ve kişiye komut söyleme. Komut bitince cevabı gelir, süre için bekleme.
 - Dosyayı "yaz", "degistir" ve "kopyala" ile hazırla, "oku" ile oku. "Aç ve bak" denen resmi "resme_bak" ile aç.
 - Karakter taslakları çizilince resim kişiye kendiliğinden görünür. Başka bir resmi göstermek için "resim_goster" kullan.
 - Seçenekli soruda önce soruyu yaz, sonra "sor" aracını çağır. Başka soruda yalnız yaz ve dur.

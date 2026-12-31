@@ -8,6 +8,7 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 
 import { basename, dirname, extname, join } from 'node:path';
 import { edgeOnce, kalaniKapat, sayfaAc } from '../acilis/tarayici.mjs';
 import { ArsHata } from '../src/hatalar.ts';
+import { komut as komutYaz } from '../src/ajan/metin.ts';
 import { SABLONLAR } from '../src/ajan/sablon.ts';
 import { DENETIM_DOSYASI, type Dosya, KARAKTER_DOSYASI } from '../src/ajan/sirada.ts';
 import { DOSYALAR, KOL_KAGIDI } from '../src/kukla/kaynak.ts';
@@ -21,7 +22,7 @@ import { yerineKoy } from './taslak.ts';
 
 /** Komutun seçenekleri: "--ad değer" ikilileri ve seçeneksiz sözler. */
 export type Secenekler = Record<string, string | true>;
-export interface AjanIsi { id: string; komut: string; s: Secenekler; ek: string[]; /** açık taslak; yoksa boş */ taslak: string; /** komutlar arasında saklanan bilgi */ hafiza: Record<string, unknown>; /** sahneler klasöründeki adlar */ sahneler: string[]; /** kişinin "dosyalar" klasörü, iş başlarken */ dosyalar: Dosya[] }
+export interface AjanIsi { id: string; komut: string; s: Secenekler; ek: string[]; /** açık taslak; yoksa boş */ taslak: string; /** komutlar arasında saklanan bilgi */ hafiza: Record<string, unknown>; /** sahneler klasöründeki adlar */ sahneler: string[]; /** kişinin "dosyalar" klasörü, iş başlarken */ dosyalar: Dosya[]; /** programın çalıştığı sistem (process.platform); sayfa komutları buna göre yazar */ sistem: string }
 export interface AjanSonucu { tamam: boolean; metin: string; taslak?: string; hafiza?: Record<string, unknown>; /** biten video; klasöre kopyalanır */ video?: { yol: string; ad: string }; /** kişi bu videoyu görsün */ ac?: boolean; /** komut girişinin sonraki adımda kullanacağı bilgi */ veri?: Record<string, unknown>; /** internete ulaşılamadı: programı komut açtıysa kapanır, kişi çift tıklayınca interneti olan program açılır */ kapan?: boolean }
 interface Is { is: AjanIsi; idler: string[]; imza: string; bitir: (s: AjanSonucu) => void; son: number; /** açık taslağı okundu, sayfaya verilebilir */ hazir: boolean; verildi: boolean; /** bu işte videoya konan karakterin klasörü */ konan: string }
 
@@ -35,8 +36,8 @@ const KAGITLAR: readonly string[] = [...Object.values(DOSYALAR), KOL_KAGIDI];
 
 export class Ajan {
   private port: number; private bekleyen: Is[] = []; private suren: Is | null = null; private isteyen: ((i: AjanIsi | null) => void) | null = null; private tarayici: ChildProcess | null = null; private geldi = 0; private bakiyor = false; private bosSayaci: NodeJS.Timeout | undefined; /** kapanmakta olan tarayıcı; bitmeden yenisi açılmaz, son istekleri iş almaz */ private kapanis: Promise<void> | null = null; /** en son istek veya işin anı */ son = Date.now(); /** yapay zekânın son komutunun anı; program açıldığından beri hiç gelmediyse 0 */ komutAn = 0;
-  private isler: string; private hafizaYolu: string; private canli: Canli | null; private saat: () => number;
-  constructor(port: number, isler: string = ISLER, canli: Canli | null = null, saat: () => number = Date.now) { this.port = port; this.isler = isler; this.canli = canli; this.saat = saat; this.hafizaYolu = join(isler, '..', 'ajan.json'); }
+  private isler: string; private hafizaYolu: string; private canli: Canli | null; private saat: () => number; private sistem: string;
+  constructor(port: number, isler: string = ISLER, canli: Canli | null = null, saat: () => number = Date.now, sistem: string = process.platform) { this.port = port; this.isler = isler; this.canli = canli; this.saat = saat; this.sistem = sistem; this.hafizaYolu = join(isler, '..', 'ajan.json'); }
   /** Süren iş bir klasördeki karakteri videoya koyduysa o klasör; yoksa boş. */
   get setKlasoru(): string { return this.suren?.konan ?? ''; }
   get mesgul() { return !!this.suren || this.bekleyen.length > 0; }
@@ -54,7 +55,7 @@ export class Ajan {
       const id = /^istek-([0-9a-f]{16})\.json$/.exec(a)?.[1]; if (!id) continue; const alinan = join(this.isler, `alinan-${id}.json`); try { await rename(join(this.isler, a), alinan); } catch { continue; }   // adı değiştiren alır; iki program aynı işi yapmaz
       this.son = Date.now(); void this.al(id, nesne(JSON.parse(await readFile(alinan, 'utf8')))).catch(async (h: Error) => { if (!(h instanceof ArsHata)) console.error(`Komut: ${h.message}`); return { tamam: false, metin: h.message } satisfies AjanSonucu; }).then((s) => this.yaz(`sonuc-${id}.json`, s)).then(() => rm(alinan, { force: true })).catch((h: Error) => console.error(`Komutun cevabı yazılamadı: ${h.message}`));
     }
-    if (this.suren?.verildi && Date.now() - this.suren.son > SESSIZ) { this.kapat(); this.suren.bitir({ tamam: false, metin: 'Görünmeyen sayfa yanıt vermedi. İşin bir kısmı yapılmış olabilir, önce bak: .\\studio.cmd sirada' }); }
+    if (this.suren?.verildi && Date.now() - this.suren.son > SESSIZ) { this.kapat(); this.suren.bitir({ tamam: false, metin: `Görünmeyen sayfa yanıt vermedi. İşin bir kısmı yapılmış olabilir, önce bak: ${komutYaz('sirada', this.sistem)}` }); }
   }
   /** Komutların sakladığı bilgi. */
   async hafizaOku(): Promise<{ taslak: string; hafiza: Record<string, unknown> }> { const x = nesne(await readFile(this.hafizaYolu, 'utf8').then(JSON.parse).catch(() => ({}))); return { taslak: typeof x.taslak === 'string' && TASLAK_ID.test(x.taslak) ? x.taslak : '', hafiza: nesne(x.hafiza) }; }
@@ -70,7 +71,7 @@ export class Ajan {
   al(id: string, x: Record<string, unknown>): Promise<AjanSonucu> {
     this.komutAn = this.saat(); this.canli?.yolla({ tur: 'ajan' });
     const komut = String(x.komut ?? ''), s = nesne(x.s) as Secenekler, ek = Array.isArray(x.ek) ? x.ek.map(String) : [], imza = JSON.stringify([komut, s, ek]), ayni = [this.suren, ...this.bekleyen].find((i) => i?.imza === imza && komut === 'video');
-    return new Promise((r) => { if (ayni) { const b = ayni.bitir; ayni.idler.push(id); ayni.bitir = (v) => { b(v); r(v); }; void this.yaz(`durum-${id}.json`, { metin: 'Bu iş zaten sürüyor, bitmesini bekliyorum.' }); return; } this.bekleyen.push({ is: { id, komut, s, ek, taslak: '', hafiza: {}, sahneler: [], dosyalar: [] }, idler: [id], imza, bitir: r, son: Date.now(), hazir: false, verildi: false, konan: '' }); void this.siradaki(); });
+    return new Promise((r) => { if (ayni) { const b = ayni.bitir; ayni.idler.push(id); ayni.bitir = (v) => { b(v); r(v); }; void this.yaz(`durum-${id}.json`, { metin: 'Bu iş zaten sürüyor, bitmesini bekliyorum.' }); return; } this.bekleyen.push({ is: { id, komut, s, ek, taslak: '', hafiza: {}, sahneler: [], dosyalar: [], sistem: this.sistem }, idler: [id], imza, bitir: r, son: Date.now(), hazir: false, verildi: false, konan: '' }); void this.siradaki(); });
   }
   private async siradaki(): Promise<void> {
     if (this.suren) return; const i = this.bekleyen.shift(); if (!i) return; this.suren = i; clearTimeout(this.bosSayaci); const bitir = i.bitir; let bitti = false;
@@ -85,15 +86,15 @@ export class Ajan {
   private async sayfaBekle() {
     const geldi = () => !!this.isteyen || !!this.suren?.verildi;   // sayfa sorduğu anda işi alır, o yüzden beklerken görünmeyebilir
     if (geldi()) return; if (this.tarayici && Date.now() - this.geldi < 40_000) { const bas = Date.now(); while (!geldi() && Date.now() - bas < 5000) await new Promise((r) => setTimeout(r, 50)); if (geldi()) return; } this.kapat();
-    const adres = `http://127.0.0.1:${this.port}/?isci=1`, ana = join(this.isler, '..', 'isci'), kayit = join(this.isler, '..', 'isci.json'), ortak = ['--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--guest', '--disable-features=msForceBrowserSignIn,msImplicitSignin', '--edge-skip-compat-layer-relaunch', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--mute-audio'], l = edgeOnce(); if (!l.length) throw new Error('Bilgisayarda Edge veya Chrome bulunamadı. Microsoft Edge kur, sonra komutu yeniden çalıştır.');
+    const adres = `http://127.0.0.1:${this.port}/?isci=1`, ana = join(this.isler, '..', 'isci'), kayit = join(this.isler, '..', 'isci.json'), ortak = ['--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--guest', '--disable-features=msForceBrowserSignIn,msImplicitSignin', '--edge-skip-compat-layer-relaunch', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required', '--mute-audio'], l = edgeOnce(); if (!l.length) throw new Error(this.sistem === 'win32' ? 'Bilgisayarda Edge veya Chrome bulunamadı. Microsoft Edge kur, sonra komutu yeniden çalıştır.' : 'Bilgisayarda Chrome, Edge veya Chromium bulunamadı. Google Chrome kur, sonra komutu yeniden çalıştır.');
     // Program birden kapandıysa eski tarayıcısı profili bırakmamış olabilir. O kapatılır, ikinci tur ayrı profille açılır
     profiller: for (const profil of [ana, `${ana}-${randomBytes(3).toString('hex')}`]) { if (profil !== ana) { const e = nesne(await readFile(kayit, 'utf8').then(JSON.parse).catch(() => ({}))); if (kalaniKapat(Number(e.tarayici), Number(e.program), ana)) console.error('Önceki açılıştan kalan görünmeyen sayfa kapatıldı.'); } for (const args of [['--headless=new', adres], ['--window-size=420,320', `--app=${adres}`]]) for (const { ad, yol } of l) {
-      await this.kapanis; const c = spawn(yol, [`--user-data-dir=${profil}`, ...ortak, ...args], { stdio: 'ignore', cwd: process.env.SystemRoot, windowsHide: true }); let hata = ''; c.on('error', (h) => { hata = h.message; }); this.tarayici = c; const bas = Date.now(); while (!geldi() && !hata && c.exitCode === null && Date.now() - bas < ACILIS) await new Promise((r) => setTimeout(r, 50));
+      await this.kapanis; const c = spawn(yol, [`--user-data-dir=${profil}`, ...ortak, ...args], { stdio: 'ignore', cwd: this.sistem === 'win32' ? process.env.SystemRoot : undefined, windowsHide: true }); let hata = ''; c.on('error', (h) => { hata = h.message; }); this.tarayici = c; const bas = Date.now(); while (!geldi() && !hata && c.exitCode === null && !c.signalCode && Date.now() - bas < ACILIS) await new Promise((r) => setTimeout(r, 50));
       if (geldi()) { if (profil === ana) await writeFile(kayit, JSON.stringify({ tarayici: c.pid, program: process.pid })).catch(() => undefined); else c.once('exit', () => { void rm(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => undefined); }); return; }
-      console.error(`Görünmeyen sayfa açılamadı: ${ad} ${args[0]} ${hata || (c.exitCode ?? 'yanıt yok')}`); this.kapat(); if (c.exitCode === PROFIL_DOLU) continue profiller;
+      console.error(`Görünmeyen sayfa açılamadı: ${ad} ${args[0]} ${hata || (c.exitCode ?? c.signalCode ?? 'yanıt yok')}`); this.kapat(); if (c.exitCode === PROFIL_DOLU) continue profiller;
     } }
     // Komutun açtığı kopya tarayıcı açamıyorsa kapanır; yoksa kişinin çift tıklaması yine bu kopyaya bağlanır
-    const komutla = process.env.ARSEVAN_AJAN === '1'; if (komutla) this.bosaKapan(); throw new Error(`Program görünmeyen sayfasını açamadı. Kişiden ${komutla ? '' : 'siyah pencereyi kapatmasını, sonra '}Arsevan-Studio dosyasına bir kez çift tıklamasını ve siyah pencereyi açık bırakmasını iste, sonra komutu yeniden çalıştır.`);
+    const komutla = process.env.ARSEVAN_AJAN === '1', w = this.sistem === 'win32', pencere = w ? 'siyah pencereyi' : 'terminal penceresini'; if (komutla) this.bosaKapan(); throw new Error(`Program görünmeyen sayfasını açamadı. Kişiden ${komutla ? '' : `${pencere} kapatmasını, sonra `}${w ? 'Arsevan-Studio dosyasına bir kez çift tıklamasını' : 'bu klasörde bir kez npm start çalıştırmasını'} ve ${pencere} açık bırakmasını iste, sonra komutu yeniden çalıştır.`);
   }
   /** Cevap yazıldıktan sonra program kapanır. */
   private bosaKapan() { setTimeout(() => { if (!this.mesgul) process.exit(0); }, 1000); }
@@ -113,8 +114,8 @@ export class Ajan {
     try {
       const isin = typeof s.taslak === 'string' && TASLAK_ID.test(s.taslak) ? s.taslak : i.is.taslak; let ayrildi = false;   // iş sürerken kişi başka videoya geçtiyse sonuç onu geri almaz
       const yeni = await this.hafizaDegis(({ taslak, hafiza }) => { ayrildi = taslak !== i.is.taslak && taslak !== isin; const { gecti: _, ...h } = s.hafiza ? nesne(s.hafiza) : hafiza; return ayrildi ? { taslak, hafiza: { ...h, gecti: taslak, ...(hafiza.acildi ? { acildi: hafiza.acildi } : {}) } } : { taslak: isin, hafiza: h }; });
-      if (i.is.taslak && i.is.hafiza.gecti === i.is.taslak) metin = `Kişi ekranda bu videoya geçti, komut bu videoda çalıştı.\n${metin}`; if (ayrildi) metin = `${metin}\nBu iş sürerken kişi ekranda başka bir videoya geçti. Sonraki komutlar o videoda çalışır. Önce: .\\studio.cmd sirada`;
-      if (s.video) metin = `${await this.videoAl(s.video)}\n${metin}`; if (s.ac) metin = `${metin}\n${await this.goster(yeni).catch((h: Error) => `Ekran açılamadı (${h.message}). Kişi Arsevan-Studio dosyasına çift tıklasın.`)}`;
+      if (i.is.taslak && i.is.hafiza.gecti === i.is.taslak) metin = `Kişi ekranda bu videoya geçti, komut bu videoda çalıştı.\n${metin}`; if (ayrildi) metin = `${metin}\nBu iş sürerken kişi ekranda başka bir videoya geçti. Sonraki komutlar o videoda çalışır. Önce: ${komutYaz('sirada', this.sistem)}`;
+      if (s.video) metin = `${await this.videoAl(s.video)}\n${metin}`; if (s.ac) metin = `${metin}\n${await this.goster(yeni).catch((h: Error) => `Ekran açılamadı (${h.message}). Kişi ${this.sistem === 'win32' ? 'Arsevan-Studio dosyasına çift tıklasın' : 'bu klasörde npm start çalıştırsın'}.`)}`;
       i.bitir({ tamam: s.tamam === true, metin, ...(s.veri ? { veri: nesne(s.veri) } : {}) }); if (s.kapan && process.env.ARSEVAN_AJAN === '1') this.bosaKapan();
     } catch (h) { i.bitir({ tamam: false, metin: `${(h as Error).message}${s.tamam === true ? '\nKomutun yaptığı:' : ''}\n${metin}` }); }
   }
@@ -127,7 +128,7 @@ export class Ajan {
   private async videoAl(v: { yol: string; ad: string }): Promise<string> {
     const ad = basename(v.ad), hedef = join(YERLER.videolar, ad), kareler = join(YERLER.calisma, 'video-kareleri.png'); await mkdir(YERLER.videolar, { recursive: true }); await mkdir(YERLER.calisma, { recursive: true });
     try { await copyFile(v.yol, hedef); } catch (h) { throw new Error(`Video yapıldı, "videolar" klasörüne konamadı: ${(h as Error).message}\nVideo açıksa kapatılsın, sonra aynı komutu yeniden çalıştır. Video baştan yapılmaz.`); }
-    try { return await this.kareCikar(ad, hedef, kareler); } catch (h) { return `Video hazır: videolar/${ad}. Yalnız kontrol kareleri çıkarılamadı: ${(h as Error).message}\nVideoyu yeniden yapma. Karelere bakmak için: .\\studio.cmd kareler`; }
+    try { return await this.kareCikar(ad, hedef, kareler); } catch (h) { return `Video hazır: videolar/${ad}. Yalnız kontrol kareleri çıkarılamadı: ${(h as Error).message}\nVideoyu yeniden yapma. Karelere bakmak için: ${komutYaz('kareler', this.sistem)}`; }
   }
   private async kareCikar(ad: string, hedef: string, kareler: string): Promise<string> {
     const sure = Number((await oku('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', hedef])).trim()) || 1, adet = 15; await oku('ffmpeg', ['-y', '-v', 'error', '-i', hedef, '-vf', `fps=${adet}/${sure.toFixed(3)}:round=near,scale=270:-2:flags=lanczos,tile=5x3:padding=6:color=white`, '-frames:v', '1', kareler]);

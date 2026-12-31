@@ -21,13 +21,13 @@ export function tarayiciBul({ platform = process.platform, env = process.env, ev
   const sira = /MSEdge/i.test(varsayilan()) ? ['Edge', 'Chrome'] : ['Chrome', 'Edge'];
   for (const ad of sira) { const yol = yolu(ad); if (yol) return { ad, yol }; } return null;
 }
-/** Görünmeyen sayfa için: Windows'ta hazır gelen Edge, sonra Chrome. */
-export const edgeOnce = () => (windows ? ['Edge', 'Chrome'].map((ad) => ({ ad, yol: yolu(ad) })).filter((t) => t.yol) : []);
-/** Program birden kapanınca geride kalan görünmeyen tarayıcıyı kapatır. Yalnız programı kapanmış, aynı numarayla ve bu profille duran tarayıcı kapatılır. Döner: kapandı mı. */
-export function kalaniKapat(tarayici, program, profil) {
-  if (!windows || !Number.isInteger(tarayici) || tarayici <= 4 || !Number.isInteger(program)) return false; try { process.kill(program, 0); return false; } catch (h) { if (h.code !== 'ESRCH') return false; }
-  const satir = spawnSync(join(SISTEM, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter 'ProcessId=${tarayici}').CommandLine`], { encoding: 'utf8', windowsHide: true, timeout: 10_000 }).stdout ?? '';
-  if (!satir.toLowerCase().includes(`--user-data-dir=${profil}`.toLowerCase())) return false; try { process.kill(tarayici); return true; } catch { return false; }
+/** Görünmeyen sayfa için: Windows'ta hazır gelen Edge, sonra Chrome. macOS ve Linux'ta kurulu olanlar sırayla Chrome, Edge, Chromium; program dosyasının yolu döner. */
+export const edgeOnce = ({ platform = process.platform, env = process.env, ev = homedir, varMi = existsSync } = {}) => (platform === 'win32' ? ['Edge', 'Chrome'].map((ad) => ({ ad, yol: yolu(ad) })).filter((t) => t.yol) : ['Chrome', 'Edge', 'Chromium'].map((ad) => ({ ad, yol: adaylar(ad, platform, env, ev).find((y) => varMi(y)) ?? '' })).filter((t) => t.yol));
+/** Program birden kapanınca geride kalan görünmeyen tarayıcıyı kapatır. Yalnız programı kapanmış, aynı numarayla ve bu profille duran tarayıcı kapatılır. Döner: kapandı mı. macOS ve Linux'ta komut satırı ps ile okunur; 1 ve altındaki numara süreç değil sistem veya süreç grubudur, dokunulmaz. */
+export function kalaniKapat(tarayici, program, profil, { platform = process.platform, calistir = spawnSync, oldur = (no, sinyal) => process.kill(no, sinyal) } = {}) {
+  const w = platform === 'win32'; if (!Number.isInteger(tarayici) || tarayici <= (w ? 4 : 1) || !Number.isInteger(program) || (!w && program <= 1)) return false; try { oldur(program, 0); return false; } catch (h) { if (h.code !== 'ESRCH') return false; }
+  const satir = (w ? calistir(join(SISTEM, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter 'ProcessId=${tarayici}').CommandLine`], { encoding: 'utf8', windowsHide: true, timeout: 10_000 }) : calistir('ps', ['-ww', '-o', 'command=', '-p', String(tarayici)], { encoding: 'utf8', timeout: 10_000 })).stdout ?? '';
+  if (!(w ? satir.toLowerCase().includes(`--user-data-dir=${profil}`.toLowerCase()) : satir.split(`--user-data-dir=${profil}`).slice(1).some((kalan) => /^(\s|$)/.test(kalan)))) return false; try { oldur(tarayici); return true; } catch { return false; }
 }
 /** Kurulu sürüm, programın yanındaki klasörün adıdır. Windows dışında klasöre bakılmaz, boş söz döner. */
 export const surumu = (yol) => (windows ? readdirSync(dirname(yol)).filter((a) => /^\d+(\.\d+)+$/.test(a)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1) ?? '' : '');

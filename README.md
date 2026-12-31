@@ -5,7 +5,7 @@ GitHub'ın "Download ZIP" düğmesi ve "Source code (zip)" bağlantısı program
 
 **Windows, Mac ve Linux'ta çalışır.** Windows'ta ZIP'i indirip çift tıklarsın. Mac'te birkaç komutla açılır, adımları [arsevan.studio/indir](https://arsevan.studio/indir#mac) sayfasında. Linux için [geliştirici notlarına](belgeler/GELISTIRICI.md) bak.
 
-ChatGPT artık programın içinde: hesabınla girersin, karakterini ve sahnelerini o çizer. Bu bölüm ve sesini yazıya dökme şimdilik yalnız Windows'ta çalışır. Mac'te ve Linux'ta hazır bir karakteri veya kendi resmini konuşturursun. Telefon ve tablet sürümü yok.
+ChatGPT artık programın içinde: hesabınla girersin, karakterini ve sahnelerini o çizer. Sesini yazıya dökme şimdilik yalnız Windows'ta çalışır. Telefon ve tablet sürümü yok.
 
 Başından geçen bir olayı kendi sesinle anlatırsın. Program sesini, bir çizgi film karakterinin oynadığı dikey videoya çevirir. Kod bilmen gerekmez, her şey kendi bilgisayarında olur.
 
@@ -15,7 +15,7 @@ Başından geçen bir olayı kendi sesinle anlatırsın. Program sesini, bir çi
 <tr><th width="50%">Yapay zekâm yapsın</th><th width="50%">Kendim yapacağım</th></tr>
 <tr><td valign="top">
 
-Karakterin senin anlattığın gibi çizilir. Yürür, konuşur, göz kırpar, eşya tutar. Hikâyenin geçtiği yer ve eşyalar da çizilir. ChatGPT hesabı ister, şimdilik Windows'ta çalışır.
+Karakterin senin anlattığın gibi çizilir. Yürür, konuşur, göz kırpar, eşya tutar. Hikâyenin geçtiği yer ve eşyalar da çizilir. ChatGPT hesabı ister.
 
 1. [ZIP'i indir](https://github.com/benarsevan/arsevan-studio/releases/latest/download/Arsevan-Studio.zip), "Tümünü ayıkla" de.
 2. `Arsevan-Studio` dosyasına çift tıkla.
@@ -71,7 +71,7 @@ AGENTS.md dosyasını göremiyorsan başka bir şey yapma. Bana Codex'e geçip C
 
 **Claude veya Gemini kullanıyorsan** aynı klasörü Claude Code'da veya Gemini CLI'da aç, aynı mesajı yaz. Karakteri üçü de aynı yolla, kodla çizer. Resim çizme hakkın harcanmaz. Çizimin güzelliği kullandığın yapay zekâya göre değişir, beğenmediğin yeri söyle, düzeltsin.
 
-**İzin sorarsa** yalnız bu klasördeki `studio.cmd` için izin ver. Başka bir şey isterse önce ne yapacağını sor. Program bu klasörün ve kendi kayıt klasörünün dışına yazmaz. Başkasından gelen `.mjs` dosyasını bu klasöre koyma, bilgisayarında program gibi çalışır.
+**İzin sorarsa** yalnız bu klasördeki `studio.cmd` (Mac'te ve Linux'ta `studio.sh`) için izin ver. Başka bir şey isterse önce ne yapacağını sor. Program bu klasörün ve kendi kayıt klasörünün dışına yazmaz. Başkasından gelen `.mjs` dosyasını bu klasöre koyma, bilgisayarında program gibi çalışır.
 
 ### Karakterin sende kalır
 

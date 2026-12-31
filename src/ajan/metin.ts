@@ -11,14 +11,18 @@ export interface CizimMetni { /** referans verilecek dosyalar */ ref: string[]; 
 export function metinleriOku(md: string): Map<string, CizimMetni> {
   return new Map(md.replace(/\r/g, '').split(/^## /m).slice(1).flatMap((b): [string, CizimMetni][] => { const ad = b.split('\n')[0]!.trim(), ref = /^Referans: (.*)$/m.exec(b)?.[1] ?? '', metin = [...b.matchAll(/^> ?(.*)$/gm)].map((m) => m[1]!).join('\n').trim(); return /\.png$/.test(ad) && metin ? [[ad, { ref: ref.split(',').map((x) => x.trim()).filter((x) => x.endsWith('.png')), metin }]] : []; }));
 }
-export const komut = (x: string): string => `.\\studio.cmd ${x}`;
+let sistem = 'win32';
+/** Sayfa hangi sistemde çalıştığını bilemez: sunucu işle birlikte verir (AjanIsi.sistem), isci.ts burada bildirir. Bildirilmezse Windows sayılır. */
+export const sistemSec = (platform = 'win32'): void => { sistem = platform; };
+/** Komutun kabukta yazılışı: Windows'ta .\studio.cmd, macOS ve Linux'ta ./studio.sh. Sunucu ve studio.mjs kendi sistemini ikinci söz olarak verir. */
+export const komut = (x: string, platform = sistem): string => `${platform === 'win32' ? '.\\studio.cmd' : './studio.sh'} ${x}`;
 /** Sesi kayıtlı videoya başka bir hikâyenin metni yazılmaz. soylenen: seste duyulan, duyulmadıysa yazılmış sözler. Küçük düzeltme geçer. Döner: neden yazılmadığı veya boş. */
 export function metinKorunur(soylenen: readonly Kelime[], metin: string, karakter: string): string {
   if (!soylenen.length || benzerlik(soylenen, metin) >= 0.5) return ''; return `Bu videonun sesi kayıtlı, yeni metin sesteki sözlerden çok farklı. Eski metin duruyor, hiçbir şey değişmedi.\nYeni video içinse önce: ${komut(karakter ? `yeni --karakter "${kabukAdi(karakter)}"` : 'yeni')}\nKişi bu videonun metnini değiştirmek istediyse: ${komut('senaryo dosyalar/<o dosya>.txt --degistir')}\nSonra kişi sesini yeniden kaydeder.`;
 }
 /** Komutun OLMADI: satırı. Diske yazılamayan iş ekrandaki sayfada durmaz, komut yeniden çalışınca yapılır. */
 export const hataYaz = (h: unknown): string => (h instanceof ArsHata && h.kod === 'ARS-202' ? 'Bu iş diske yazılamadı, yapılmış sayma. Aynı komutu yeniden çalıştır. Yine olmazsa kişiye söyle: "Program dosyalarını kaydedemiyor. Bilgisayarında boş yer var mı? Varsa virüs programın engelliyor olabilir."' : (h as Error).message);
-const SONRA = `Bitince: ${komut('sirada')}`, ARAC = 'Görsel çizme aracını kullan: kodla çizme, resmi bükme, kesip yapıştırma. Resmi söylenen adla söylenen yere koy.';
+const sonra = (): string => `Bitince: ${komut('sirada')}`, ARAC = 'Görsel çizme aracını kullan: kodla çizme, resmi bükme, kesip yapıştırma. Resmi söylenen adla söylenen yere koy.';
 export const GORUNUS_DOSYASI = 'gorunus.txt';
 const GORUNUS_KURALI = `Karakter insan değilse de iki ayak üstünde durur, kolları ve elleri vardır. Kuyruk, yele ve hörgüç başa ya da gövdeye bitişik olur. Boynu açıkta kalır, üstünde yeşil renk olmaz. Kıyafetini ve ayağındakini de yaz.`;
 
@@ -30,7 +34,7 @@ export interface IsBaglami {
   /** kurgunun bu hâli karelerde gösterildi */ karelerBakildi: boolean; /** son video, "videolar/..." */ video: string;
 }
 /** Adı söylenen kayıtlı karakter. Büyük küçük harf ve Türkçe harf farkı önemsizdir; aynı addan iki tane varsa en son kullanılan gelir. */
-/** Komutun içine yazılan ad. cmd ve PowerShell bu işaretlerde komutu böler veya değiştirir; karakterSec adı onlarsız da bulur. */
+/** Komutun içine yazılan ad. cmd, PowerShell ve sh bu işaretlerde komutu böler veya değiştirir; karakterSec adı onlarsız da bulur. */
 export const kabukAdi = (ad: string): string => ad.replace(/[&|%^<>"`$]+/g, ' ').replace(/\s+/g, ' ').trim();
 export const karakterSec = <T extends { ad: string }>(l: readonly T[], ad: string): T | undefined => l.find((x) => x.ad === ad.trim()) ?? l.find((x) => adYap(x.ad) === adYap(ad) && !!adYap(ad));
 /** Bir çizimin metni, referansları ve kaydedileceği yer. */
@@ -50,7 +54,7 @@ function cizim(a: AdimDurumu, b: IsBaglami): string[] {
   if (!b.resimle) return kodla(b);
   const h = b.hal!, l = cizilecekler(h), bozuk = h.l.filter((x) => x.hal === 'bozuk' && l.includes(x.ad)), ilk = l[0] === ILKLER[0];
   return [`SIRADAKİ İŞ: karakterin çizimleri, ${a.gelen}/${a.toplam} hazır.`, ...bozuk.map((x) => `Yeniden çiz: ${b.klasor}/${x.ad}. ${x.denetim!.ayrinti}`), ...(ilk ? [`Karakterin görünüşünü bir iki cümleyle ${b.klasor}/${GORUNUS_DOSYASI} dosyasına yaz, metinlerdeki GÖRÜNÜŞ yerine o gelir. ${GORUNUS_KURALI}`, `Bu metinle birbirine benzemeyen üç aday çiz: ${b.klasor}/aday-1.png, aday-2.png, aday-3.png. Kişiye göster ve sor: "Karakterleri çizdim. Hangisi olsun?" Cevabını bekle. Seçileni ${b.klasor}/${ILKLER[0]} adıyla kaydet, görünüş dosyasını ona göre düzelt.`] : !b.gorunus ? [`Önce karakterin görünüşünü ${b.klasor}/${GORUNUS_DOSYASI} dosyasına yaz, metinlerdeki GÖRÜNÜŞ yerine o gelir.`] : []),
-    ARAC, ...(l.length > 1 ? ['İkisini aynı anda çizebilirsin.'] : []), ...l.map((ad) => cizimYaz(b, ad, b.klasor)), ...(bozuk.length ? [`Aynı çizim iki kez daha tutmazsa olduğu gibi kullan: ${komut(`karakter --set ${b.klasor} --yeter`)}`] : []), SONRA];
+    ARAC, ...(l.length > 1 ? ['İkisini aynı anda çizebilirsin.'] : []), ...l.map((ad) => cizimYaz(b, ad, b.klasor)), ...(bozuk.length ? [`Aynı çizim iki kez daha tutmazsa olduğu gibi kullan: ${komut(`karakter --set ${b.klasor} --yeter`)}`] : []), sonra()];
 }
 function sahne(b: IsBaglami): string[] {
   const sozler = b.sozler.length ? ['Seste duyulan sözler, "soz" alanına bunlardan yaz:', ...b.sozler.map((x) => `  ${x}`)] : [], kd = `${b.dosya.kurgu}.json`, yaz = `Kurgu dosyasını yaz: ${kd}. Nasıl yazılacağı AGENTS.md "Kurgu dosyası" bölümündedir.`, koy = `Bitince: ${komut(`kurgu --dosya ${kd}`)}`, D = b.dosya;
@@ -58,8 +62,8 @@ function sahne(b: IsBaglami): string[] {
   const SAHNE = 'Senaryoya bak: olay nerede geçiyor, hangi eşyalar elde tutuluyor veya görünüyor, başka kim var? Bir mekân ve bir eşya kağıdı çoğu videoya yeter.', ACIK = 'Açılan veya içi görünen eşyayı kağıda iki kez koy: kapalı hâli ve açık hâli. Dörtten az eşya varsa kalan yer boş kalsın.', CIZ = `Bitince: ${komut(`ciz ${b.sahne?.bozuk.length ? b.sahne.bozuk.map((x) => x.replace(/\.\w+$/, '.mjs')).join(' ') : `${D.mekan}.mjs ${D.esya}.mjs`}`)}`;
   const DURAN = b.duranlar.length ? [`Klasörde duran çizimler: ${b.duranlar.join(', ')}. Hikâyeye uyanı yeniden çizme, kurgu dosyasında adıyla kullan. Hepsi uyuyorsa çizmeden kurgu dosyasını yaz: AGENTS.md "Kurgu dosyası", sonra ${komut(`kurgu --dosya ${kd}`)}`] : [];
   if (!b.resimle && (!b.sahne || b.sahne.sorun)) return b.sahne ? ['SIRADAKİ İŞ: tutmayan çizimi düzelt.', ...b.sahne.metin, CIZ] : ['SIRADAKİ İŞ: hikâyenin yeri ve eşyaları.', SAHNE, ...DURAN, ACIK, `Hikâyeye en yakın hazır mekânı kopyala: cizim/ornek klasöründe col, sokak, dukkan, salon ve ofis var. ${D.mekan}.mjs olarak kaydet, rengini ve birkaç eşyasını değiştir.`, `Elde tutulan eşyaları ${D.esya}.mjs dosyasına yaz, örneği cizim/ornek/esya.mjs. Başka biri görünecekse cizim/ornek/yan.mjs dosyasını ${D.yan}.mjs olarak kopyala ve değiştir. Hazır parçaların listesi CIZIM.md dosyasında.`, CIZ];
-  if (!b.sahne) return ['SIRADAKİ İŞ: hikâyenin yeri ve eşyaları.', SAHNE, ACIK, ARAC, 'İkisini aynı anda çizebilirsin.', cizimYaz(b, 'mekan.png', 'dosyalar', b.klasor, `${D.mekan}.png`), cizimYaz(b, 'esya.png', 'dosyalar', b.klasor, `${D.esya}.png`), 'Hikâyede başka biri görünecekse bunu da çiz:', cizimYaz(b, 'yan.png', 'dosyalar', b.klasor, `${D.yan}.png`), SONRA];
-  if (b.sahne.sorun) return ['SIRADAKİ İŞ: tutmayan resmi yeniden çiz.', ...b.sahne.metin, SONRA];
+  if (!b.sahne) return ['SIRADAKİ İŞ: hikâyenin yeri ve eşyaları.', SAHNE, ACIK, ARAC, 'İkisini aynı anda çizebilirsin.', cizimYaz(b, 'mekan.png', 'dosyalar', b.klasor, `${D.mekan}.png`), cizimYaz(b, 'esya.png', 'dosyalar', b.klasor, `${D.esya}.png`), 'Hikâyede başka biri görünecekse bunu da çiz:', cizimYaz(b, 'yan.png', 'dosyalar', b.klasor, `${D.yan}.png`), sonra()];
+  if (b.sahne.sorun) return ['SIRADAKİ İŞ: tutmayan resmi yeniden çiz.', ...b.sahne.metin, sonra()];
   return ['SIRADAKİ İŞ: kurgu dosyası.', ...b.sahne.metin, 'Kontrol resmi: calisma/sahne-resimleri.png. Aç ve bak.', ...sozler, yaz, koy];
 }
 /** Kişi karakterini anlatmadan çizim başlamaz. AGENTS.md aynı soruyu taşır. */

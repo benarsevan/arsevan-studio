@@ -1,4 +1,4 @@
-/** Komut girişi: studio.cmd bunu çalıştırır. İşi açık programa bırakır, program açık değilse görünmeden kendisi açar. Sonucu kısa Türkçe yazar; olmazsa sıfırdan farklı kodla çıkar. */
+/** Komut girişi: studio.cmd, macOS ve Linux'ta studio.sh bunu çalıştırır. İşi açık programa bırakır, program açık değilse görünmeden kendisi açar. Sonucu kısa Türkçe yazar; olmazsa sıfırdan farklı kodla çıkar. */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { cizimPaketi, yazimYeri } from './acilis/kutu.mjs';
 import { ISLER, klasorde, KLASOR, kopyala, YERLER } from './sunucu/klasor.ts';
 import { kurguSorunu, setYollari } from './sunucu/komut.ts';
 import { ffmpegKlasoru } from './sunucu/ffmpeg.ts';
+import { komut as komutYaz } from './src/ajan/metin.ts';
 
 const TARIF = {
   sirada: 'Neredeyiz, ne eksik, sıradaki iş ne. Gelen çizimleri de denetler.', kontrol: 'Her şey hazır mı, videoda ne var ne yok.', yeni: 'Yeni video açar. --karakter <ad>: kayıtlı karakterle açar, karakter yeniden çizilmez. --eski: eski videolar, --devam <sıra>: birine döner.',
@@ -19,7 +20,7 @@ const TARIF = {
   ses: '<ses dosyası>: sesi koyar.', ayikla: 'Takılma ve tekrarları keser. --kes "söz": o sözü keser, --geri: geri alır.', kurgu: 'Konuşmayı ve çekimleri gösterir. --stil, --zemin, --arka <resim>, --muzik <dosya>, --dosya <kurgu.json>, --cumle <no> --sahne <ad>.',
   kareler: 'Videoyu yapmadan her sözden kare gösterir. --cekim <no>: birine yakından, --an "1.5 4": o saniyeler, --cumle <no>.', video: 'Videoyu yapar, "videolar" klasörüne koyar. --hizli: daha küçük (720x1280), daha çabuk.', ac: 'karakter, yer, ses, video: kişiye programda o ekranı gösterir.',
 };
-const AC = 'Kişiden bu klasördeki Arsevan-Studio dosyasına bir kez çift tıklamasını ve siyah pencereyi açık bırakmasını iste, sonra komutu yeniden çalıştır.';
+const windows = process.platform === 'win32', AC = windows ? 'Kişiden bu klasördeki Arsevan-Studio dosyasına bir kez çift tıklamasını ve siyah pencereyi açık bırakmasını iste, sonra komutu yeniden çalıştır.' : 'Kişiden bu klasörde bir kez npm start çalıştırmasını ve terminal penceresini açık bırakmasını iste, sonra komutu yeniden çalıştır.';
 const yaz = (m) => console.log(m), dur = (m) => { console.error(`OLMADI: ${m}`); process.exit(1); }, bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 process.on('uncaughtException', (h) => { gunluk(h.stack); dur(h.code === 'ENOSPC' ? 'Diskte yer kalmadı. Kişiden bilgisayarında en az 1 GB yer açmasını iste, sonra komutu yeniden çalıştır.' : `Beklenmeyen hata: ${h.message}`); });
 
@@ -48,7 +49,7 @@ const hazirla = async () => { if ((await hazirOlsun({ yaz, bekle })) === '') dur
 await hazirla();
 // Gerekenler. "kontrol" hepsini yazar, öbür komutlar eksikse baştan söyler
 const ffmpegVar = existsSync(FFMPEG_YOLU) || !!ffmpegKlasoru(), sayfaVar = existsSync(join(KOK, 'dist', 'index.html')); let yazilir = true; try { mkdirSync(ISLER, { recursive: true }); const d = join(ISLER, `deneme-${process.pid}`); writeFileSync(d, 'x'); rmSync(d); for (const y of ['dosyalar', 'calisma', 'videolar']) mkdirSync(YERLER[y], { recursive: true }); } catch { yazilir = false; }
-const eksik = [!yazilir && 'Bu klasöre yazılamıyor. Kişiden klasörün içindekileri C:\\ArsevanStudio klasörüne taşımasını iste.', !ffmpegVar && `Video hazırlayan parça (FFmpeg) inmemiş. ${AC}`, !sayfaVar && `Programın sayfası hazır değil. ${AC}`].filter(Boolean); if (eksik.length) dur(eksik.join('\n'));
+const eksik = [!yazilir && (windows ? 'Bu klasöre yazılamıyor. Kişiden klasörün içindekileri C:\\ArsevanStudio klasörüne taşımasını iste.' : 'Bu klasöre yazılamıyor. Kişiden klasörün içindekileri ev klasörünün altında bir klasöre taşımasını iste.'), !ffmpegVar && (windows ? `Video hazırlayan parça (FFmpeg) inmemiş. ${AC}` : 'Video hazırlayan parça (FFmpeg) bu bilgisayarda kurulu değil. Kişiden FFmpeg kurmasını iste, sonra komutu yeniden çalıştır.'), !sayfaVar && `Programın sayfası hazır değil. ${AC}`].filter(Boolean); if (eksik.length) dur(eksik.join('\n'));
 
 let acikti = false;
 /** İşi bırakır, sonucu bekler. İş, dosyanın adı değişince alınmış sayılır. */
@@ -58,11 +59,11 @@ async function calistir(komut, s, ek) {
   if (!(await alindi(acikti ? 10_000 : 1200))) {
     const ilkKapi = Number(process.env.ARSEVAN_PORT) || 5280, acik = await acikOlan(ilkKapi), birakma = (m) => { rmSync(yol('istek'), { force: true }); dur(m); };
     // Başka klasördeki kopya aynı kayıtları kullanır: ona iş verilmez, yanına ikinci program da açılmaz
-    if (acik && !acik.ayni) birakma(acik.pencere ? 'Başka bir klasördeki Arsevan Studio açık. Kişiden onun siyah penceresini kapatmasını iste, sonra komutu yeniden çalıştır.' : 'Başka bir klasördeki Arsevan Studio, oradaki ajanın işi için açık. Boş kalınca kendisi kapanır. 10 dakika sonra komutu yeniden çalıştır.');
+    if (acik && !acik.ayni) birakma(acik.pencere ? `Başka bir klasördeki Arsevan Studio açık. Kişiden onun ${windows ? 'siyah' : 'terminal'} penceresini kapatmasını iste, sonra komutu yeniden çalıştır.` : 'Başka bir klasördeki Arsevan Studio, oradaki ajanın işi için açık. Boş kalınca kendisi kapanır. 10 dakika sonra komutu yeniden çalıştır.');
     let kapi = 0, surec, cikti = 'ignore'; try { cikti = openSync(GUNLUK, 'a'); } catch { /* günlük yazılamıyorsa program yine açılır */ } try { kapi = await bosKapi(ilkKapi); if (!kapi) throw new Error('boş kapı yok'); surec = spawn(process.execPath, ['--import', pathToFileURL(join(KOK, 'acilis', 'izle.mjs')).href, join(KOK, 'sunucu', 'ana.ts')], { cwd: KOK, detached: true, stdio: ['ignore', cikti, cikti], windowsHide: true, env: { ...process.env, ARSEVAN_PORT: String(kapi), ARSEVAN_AJAN: '1', ...(existsSync(FFMPEG_YOLU) && process.env.ARSEVAN_SISTEM !== '1' ? { FFMPEG: FFMPEG_YOLU } : {}) } }); for (const olay of ['error', 'exit']) surec.on(olay, () => { surec = null; }); surec.unref(); gunluk(`Komut programı açtı: süreç ${surec.pid}, kapı ${kapi}`); } catch (h) { gunluk(`Komut programı açamadı: ${h.message}`); }
     if (!surec || !(await alindi(60_000, () => !surec))) { try { surec?.kill(); } catch { /* zaten kapalı */ } await hazirla(); if (!(await alindi(3000))) birakma(`Program açık değil ve buradan açılamadı. ${AC}`); }
   }
-  acikti = true; let sonuc = null, sonMetin = '', sonAn = Date.now(); while (!(sonuc = oku('sonuc'))) { const d = oku('durum'); if (d && d.metin !== sonMetin) { const yuzde = /yüzde (\d+)/.exec(d.metin)?.[1], once = /yüzde (\d+)/.exec(sonMetin)?.[1]; sonAn = Date.now(); if (d.metin !== 'Başladı.' && (!yuzde || !once || Math.floor(yuzde / 20) !== Math.floor(once / 20))) yaz(`... ${d.metin}`); sonMetin = d.metin; } if (Date.now() - sonAn > 200_000) { rmSync(yol('durum'), { force: true }); dur(`Program uzun süredir yanıt vermiyor. İşin bir kısmı yapılmış olabilir, önce bak: .\\studio.cmd sirada\nO da yanıt vermezse: ${AC}`); } await bekle(120); }
+  acikti = true; let sonuc = null, sonMetin = '', sonAn = Date.now(); while (!(sonuc = oku('sonuc'))) { const d = oku('durum'); if (d && d.metin !== sonMetin) { const yuzde = /yüzde (\d+)/.exec(d.metin)?.[1], once = /yüzde (\d+)/.exec(sonMetin)?.[1]; sonAn = Date.now(); if (d.metin !== 'Başladı.' && (!yuzde || !once || Math.floor(yuzde / 20) !== Math.floor(once / 20))) yaz(`... ${d.metin}`); sonMetin = d.metin; } if (Date.now() - sonAn > 200_000) { rmSync(yol('durum'), { force: true }); dur(`Program uzun süredir yanıt vermiyor. İşin bir kısmı yapılmış olabilir, önce bak: ${komutYaz('sirada', process.platform)}\nO da yanıt vermezse: ${AC}`); } await bekle(120); }
   for (const t of ['sonuc', 'durum']) rmSync(yol(t), { force: true }); if (!sonuc.tamam) dur(sonuc.metin); return sonuc;
 }
 
@@ -94,7 +95,7 @@ Arsevan Studio'da onunla yeni bir video yapmak için yapay zekâya şunu yaz: "K
 
 let sonuc; if (komut === 'karakter-ciz' && (ek.length > 1 || /^(dosyalar[\\/])?taslak-\d/i.test(ek[0]))) {
   const l = []; for (const v of ek) { const klasor = karakterKlasoru(v), { yan, satir } = await kutu('yan', join(klasor, 'karakter.mjs')); l.push(JSON.stringify([basename(klasor), yan, satir])); }
-  sonuc = await calistir('karakter-ciz', { asama: 'secenek' }, l); sonuc.metin += `\n\nSIRADAKİ İŞ: kişi seçsin.\nResmi kişiye göster ve sor: "Karakterleri çizdim. Hangisi olsun, adı ne olsun?" Cevabını bekle. Sonra: .\\studio.cmd karakter --ad "Adı" --taslak <sıra>  (adda & | % ^ varsa yerine boşluk yaz)`;
+  sonuc = await calistir('karakter-ciz', { asama: 'secenek' }, l); sonuc.metin += `\n\nSIRADAKİ İŞ: kişi seçsin.\nResmi kişiye göster ve sor: "Karakterleri çizdim. Hangisi olsun, adı ne olsun?" Cevabını bekle. Sonra: ${komutYaz('karakter --ad "Adı" --taslak <sıra>', process.platform)}  (adda ${windows ? '& | % ^' : '\\'} varsa yerine boşluk yaz)`;
 } else if (komut === 'karakter-ciz') sonuc = await karakterKur(karakterKlasoru(ek[0]));
 else if (komut === 'karakter' && s.taslak) { const t = karakterKlasoru(`taslak-${s.taslak}`), y = await calistir(komut, s, []), klasor = join(KLASOR, y.veri.klasor); mkdirSync(klasor, { recursive: true }); copyFileSync(join(t, 'karakter.mjs'), join(klasor, 'karakter.mjs')); yaz(y.metin); sonuc = await karakterKur(klasor, y.veri.ad); }
 else if (komut === 'ciz') {

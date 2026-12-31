@@ -2,7 +2,7 @@
 import { EventEmitter } from 'node:events';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { sayfaAc, surumu, tarayiciBul } from '../acilis/tarayici.mjs';
+import { edgeOnce, kalaniKapat, sayfaAc, surumu, tarayiciBul } from '../acilis/tarayici.mjs';
 
 /** Sistem, PATH, ev klasörü ve kurulu dosyalar dışarıdan verilir; yollar join ile kurulur ki test Windows'ta da aynı sonucu beklesin. */
 const EV = join('/ev', 'deneme'), PATH = '/usr/local/bin:/usr/bin', paket = (kok: string, ad: string) => join(kok, `${ad}.app`), mac = (kok: string, ad: string) => join(paket(kok, ad), 'Contents', 'MacOS', ad), komut = (ad: string) => join('/usr/bin', ad);
@@ -17,6 +17,23 @@ it("Linux: PATH içindeki klasörlerde aranır, sıra yine Chrome, Edge, Chromiu
   expect(bul('linux', [join('/usr/local/bin', 'chromium')])).toEqual({ ad: 'Chromium', yol: join('/usr/local/bin', 'chromium') }); expect(bul('linux', [komut('google-chrome-stable'), komut('google-chrome')])).toEqual({ ad: 'Chrome', yol: komut('google-chrome') });
 });
 it('kurulu tarayıcı yoksa null döner', () => { expect(bul('darwin', [])).toBeNull(); expect(bul('linux', [])).toBeNull(); expect(bul('linux', [join('/opt', 'google-chrome')])).toBeNull(); expect(bul('linux', [komut('google-chrome')], {})).toBeNull(); });
+it("görünmeyen sayfa için macOS ve Linux'ta kurulu tarayıcıların hepsi sırayla Chrome, Edge, Chromium döner; hiçbiri yoksa liste boştur", () => {
+  const gor = (platform: string, kurulu: string[]) => edgeOnce({ platform, env: { PATH }, ev: () => EV, varMi: (y) => kurulu.includes(y) }), chrome = mac('/Applications', 'Google Chrome'), chromium = mac(join(EV, 'Applications'), 'Chromium');
+  expect(gor('darwin', [chromium, chrome])).toEqual([{ ad: 'Chrome', yol: chrome }, { ad: 'Chromium', yol: chromium }]); expect(gor('linux', [komut('chromium'), komut('microsoft-edge')])).toEqual([{ ad: 'Edge', yol: komut('microsoft-edge') }, { ad: 'Chromium', yol: komut('chromium') }]); expect(gor('darwin', [])).toEqual([]); expect(gor('linux', [])).toEqual([]);
+});
+/** Süreç soran ve kapatan işlevler dışarıdan verilir, gerçek bir sürece dokunulmaz. acik: program hâlâ çalışıyor. */
+const PROFIL = join('/veri', 'isci'), SATIR = `chromium --user-data-dir=${PROFIL} --headless=new`;
+const kalan = (platform: string, satir: string, o: { tarayici?: number; program?: number; acik?: boolean } = {}) => { const sorulan: [string, string[]][] = [], kapanan: number[] = [], kapandi = kalaniKapat(o.tarayici ?? 4168, o.program ?? 77, PROFIL, { platform, calistir: (k, a) => { sorulan.push([k, a]); return { stdout: satir }; }, oldur: (no, sinyal) => { if (sinyal !== 0) kapanan.push(no); else if (!o.acik) throw Object.assign(new Error('süreç yok'), { code: 'ESRCH' }); } }); return { kapandi, sorulan, kapanan }; };
+it("macOS ve Linux: kalan tarayıcı PowerShell'siz, ps ile tanınır; yalnız programı kapanmış ve bu profille duran tarayıcı kapatılır", () => {
+  for (const platform of ['darwin', 'linux']) {
+    expect(kalan(platform, SATIR)).toEqual({ kapandi: true, sorulan: [['ps', ['-ww', '-o', 'command=', '-p', '4168']]], kapanan: [4168] }); expect(kalan(platform, SATIR, { acik: true })).toEqual({ kapandi: false, sorulan: [], kapanan: [] });
+    for (const satir of ['', SATIR.replace(PROFIL, join('/baska', 'isci')), SATIR.replace(PROFIL, `${PROFIL}-abc123`), SATIR.toUpperCase()]) expect(kalan(platform, satir)).toMatchObject({ kapandi: false, kapanan: [] }); expect(kalan(platform, `chromium --user-data-dir=${PROFIL}\n`).kapanan).toEqual([4168]);
+    for (const [tarayici, program] of [[1, 77], [0, 77], [-4168, 77], [1.5, 77], [4168, 1], [4168, 0], [4168, -77]]) expect(kalan(platform, SATIR, { tarayici, program })).toEqual({ kapandi: false, sorulan: [], kapanan: [] });
+  }
+});
+it("Windows: kalan tarayıcı yine PowerShell ile sorulur, profil büyük küçük harfe bakılmadan tanınır, 4 ve altındaki numaraya dokunulmaz", () => {
+  const s = kalan('win32', SATIR.toUpperCase()); expect(s).toMatchObject({ kapandi: true, kapanan: [4168] }); expect(s.sorulan[0]![0]).toMatch(/powershell\.exe$/); expect(s.sorulan[0]![1].at(-1)).toContain('ProcessId=4168'); expect(kalan('win32', SATIR, { tarayici: 4 })).toEqual({ kapandi: false, sorulan: [], kapanan: [] });
+});
 it.skipIf(process.platform === 'win32')('sürüm Windows dışında klasöre bakılmadan boş döner', () => { expect(surumu(join(import.meta.dirname, 'olmayan-klasor', 'chrome'))).toBe(''); });
 /** Tarayıcıyı bulan ve programı başlatan işlev dışarıdan verilir, sahte sürecin olayları elle yollanır. Program dosyasının klasörü vardır ki Windows'ta sürüm okunurken hata çıkmasın. */
 const ADRES = 'http://127.0.0.1:5280/', UYGULAMA = paket('/Applications', 'Google Chrome'); afterEach(() => { vi.unstubAllEnvs(); });

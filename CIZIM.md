@@ -1,6 +1,6 @@
 # Çizim: karakter, mekân, eşyalar ve öbür kişiler
 
-Bütün çizimler kodla yapılır. `cizim` klasöründe hazır parçalar var. Sen küçük bir tarif dosyası yazarsın, program onu çizer, keser ve denetler. Dosyayı yalnız `studio.cmd` ile dene.
+Bütün çizimler kodla yapılır. `cizim` klasöründe hazır parçalar var. Sen küçük bir tarif dosyası yazarsın, program onu çizer, keser ve denetler. Dosyayı yalnız `studio.cmd` (macOS ve Linux'ta `studio.sh`) ile dene.
 
 ```
 örneği kopyala → değiştir → komutu çalıştır → resme bak → beğenmediğin yeri düzelt

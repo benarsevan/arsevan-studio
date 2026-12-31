@@ -52,8 +52,8 @@ studio.cmd → studio.mjs ── istek dosyası ──→ sunucu/ajan.ts ──�
                 parcalar/isler  ←── sonuç dosyası ──┘
 ```
 
-- Komut işi dosyayla bırakır, ağ kullanmaz. Bu yüzden ağı kapalı ve yalnız bu klasöre yazabilen bir ajan da çalışır. Açık program yoksa komut kendisi açar. Açamazsa kişiden `Arsevan-Studio` dosyasına çift tıklamasını ister.
-- Görünmeyen sayfa Windows'un Edge'ini konuk kipinde açar, Edge yoksa Chrome'u kullanır. Çizim, kurgu ve video ekrandakiyle aynı koddan geçer.
+- Komut işi dosyayla bırakır, ağ kullanmaz. Bu yüzden ağı kapalı ve yalnız bu klasöre yazabilen bir ajan da çalışır. Açık program yoksa komut kendisi açar. Açamazsa kişiden `Arsevan-Studio` dosyasına çift tıklamasını ister. macOS ve Linux'ta komut `studio.sh` ile çalışır, program açılamazsa kişiden `npm start` yazması istenir.
+- Görünmeyen sayfa Windows'un Edge'ini konuk kipinde açar, Edge yoksa Chrome'u kullanır. macOS ve Linux'ta sırayla Chrome, Edge ve Chromium denenir. Çizim, kurgu ve video ekrandakiyle aynı koddan geçer.
 - Komutlar programın taslaklarını kullanır. Kişinin tarayıcısındaki açık sekme, komutun yaptığı değişikliği hemen gösterir.
 - Sunucu, komutta verilen dosyayı yalnız bu klasörün içinden okur. Kontrol resmini `calisma`, videoyu `videolar` klasörüne yazar.
 - Özel sahneler `sahneler` klasöründedir, biçimi `sahneler/OKU.md` dosyasında yazar. `sunucu/sahne.ts` saat, rastgele sayı ve sayfa nesnelerini kullanan dosyayı nedenini söyleyerek geri çevirir. Bu denetim hatayı önler, kötü niyetli kodu durdurmaz.
@@ -142,8 +142,9 @@ Programı daha önce macOS veya Linux'ta kaynak koddan açtıysan eski kayıtlar
 
 Tarayıcı sırayla Chrome, Edge ve Chromium olarak aranır. Windows'taki gibi varsayılan tarayıcıya öncelik verilmez.
 
+Yapay zekâya yaptırma yolu, programın içindeki ChatGPT sohbetiyle veya klasörü kendi yapay zekâ uygulamasında açarak kullanılır. Klasörde komutlar `./studio.sh sirada` diye yazılır; dosya çalıştırılamıyorsa `sh studio.sh sirada` da olur. Görünmeyen sayfa için Chrome, Edge veya Chromium kurulu olmalı.
+
 Windows dışında henüz çalışmayanlar:
 
-- Yapay zekâya yaptırma yolu. `studio.cmd` bir Windows dosyasıdır, görünmeyen sayfa da yalnız Windows'ta açılır.
 - Sesi yazıya dökme. Program `ARS-703` hatasını verir, ne dediğini kutuya kendin yazarsın.
 - Çift tıklanan ZIP paketi. `Arsevan-Studio.cmd` ve indirdiği parçalar Windows içindir.
