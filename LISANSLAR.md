@@ -10,11 +10,11 @@ Arsevan Studio'nun kendi lisansı MIT'dir, metni [LICENSE](LICENSE) dosyasındad
 
 Sunucu yalnız Node.js'in kendi modüllerini kullanır.
 
-## İlk açılışta inen programlar
+## Ayrı çalışan programlar
 
-Bu iki program Arsevan-Studio.zip içinde yoktur. İlk açılışta kişinin bilgisayarına aşağıdaki adreslerden iner ve ayrı program olarak çalışır. Lisans metinleri de `parcalar` klasörüne konur.
+Node.js Arsevan-Studio.zip içinde gelir. FFmpeg ZIP'te yoktur, ilk açılışta kişinin bilgisayarına aşağıdaki adresten iner. İkisi de ayrı program olarak çalışır. Lisans metinleri `parcalar` klasöründedir.
 
-| Program | Sürüm | Lisans | Nereden iner | Lisans metni |
+| Program | Sürüm | Lisans | Kaynağı | Lisans metni |
 |---|---|---|---|---|
 | Node.js | 24.24.0, win-x64 | MIT. İçindeki OpenSSL, V8, ICU ve öbür bileşenlerin lisansları aynı dosyadadır | [nodejs.org](https://nodejs.org/dist/v24.24.0/) | `parcalar/node-24.24.0/LICENSE` |
 | FFmpeg, gyan.dev "essentials" derlemesi | 9.1 | GPL-3.0. x264 gibi GPL bileşenler içerir | [github.com/GyanD/codexffmpeg](https://github.com/GyanD/codexffmpeg/releases/tag/9.1) | `parcalar/ffmpeg-9.1/LICENSE` |

@@ -3,7 +3,7 @@ Başından geçeni kendi sesinle anlat, bir çizgi film karakteri videoda oynas�
 
 ÖNCE PROGRAMI AÇ
 Bu klasördeki Arsevan-Studio dosyasına çift tıkla. Siyah bir pencere açılır, onu kapatma.
-İlk seferde yaklaşık 160 MB iner. Bitince program tarayıcında açılır.
+İlk seferde yaklaşık 120 MB iner. Bitince program tarayıcında açılır.
 
 YAPAY ZEKÂM YAPSIN
 Karakterini anlatırsın, yapay zekâ çizer. Karakter yürür, konuşur, eşya tutar.

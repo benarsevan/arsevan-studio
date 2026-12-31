@@ -33,7 +33,7 @@ if (acik) await baglan(acik);
 if (oncekiAdres !== null) await cik("Arsevan Studio'yu zaten açtın, öbür siyah pencerede hazırlanıyor.", 'Bu pencereyi kapat, öbürünün bitmesini bekle.');
 if (bulunan) await baskasi(bulunan);
 
-if (process.env.ARSEVAN_ILK !== '1') ekran('Açılıyor. Birazdan tarayıcında bir sayfa gelecek.');   // ilk açılışta metin yazıldı, altında ilerleme sürer
+ekran('Açılıyor. Birazdan tarayıcında bir sayfa gelecek.');
 const ortam = { ...process.env };
 if (!sistem) { const { ffmpegHazirla, FFMPEG_YOLU } = await import('./acilis/indir.mjs'); await ffmpegHazirla(); ortam.FFMPEG = FFMPEG_YOLU; }
 const { sayfaHazirla } = await import('./acilis/derle.mjs'); await sayfaHazirla(sistem);

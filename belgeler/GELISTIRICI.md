@@ -85,7 +85,7 @@ src/ekranlar/sohbet.ts → sunucu/yardimci/sohbet.ts ──→ ChatGPT (sunucu/b
 | `npm run gelistir` | Geliştirme sunucusunu açar |
 | `npm run derle` | Tipleri denetler ve sayfayı derler |
 | `npm run paketle` | Dağıtılacak `cikti/Arsevan-Studio.zip` dosyasını üretir |
-| `npm run paket-dene` | Üretilen ZIP'i yeni bir klasörde açar, sahte mikrofonla video yapar ve GEÇTİ veya KALDI yazar. `-- --tam` eklenirse Node.js ve FFmpeg gerçekten iner |
+| `npm run paket-dene` | Üretilen ZIP'i yeni bir klasörde açar, sahte mikrofonla video yapar ve GEÇTİ veya KALDI yazar. `-- --tam` eklenirse FFmpeg gerçekten iner |
 | `npm start` | Programı bilgisayardaki Node.js ile açar |
 | `npm test` | Birim testlerini koşar |
 | `npm run test:ekran` | Derlenmiş programı Chrome veya Edge'de baştan sona dener ve MP4 üretir |
@@ -95,9 +95,9 @@ src/ekranlar/sohbet.ts → sunucu/yardimci/sohbet.ts ──→ ChatGPT (sunucu/b
 | `ARSEVAN_PORT` | Bağlantı noktasını değiştirir, varsayılan 5280 |
 | `ARSEVAN_VERI` | Veri klasörünü değiştirir |
 | `ARSEVAN_TARAYICI=0` | Sayfanın kendiliğinden açılmasını durdurur |
-| `ARSEVAN_SISTEM=1` | İndirilen Node.js ve FFmpeg yerine bilgisayarda kurulu olanları kullanır. macOS ve Linux'ta hep kurulu olanlar kullanılır |
+| `ARSEVAN_SISTEM=1` | Paketteki Node.js ve inen FFmpeg yerine bilgisayarda kurulu olanları kullanır. macOS ve Linux'ta hep kurulu olanlar kullanılır |
 
-Windows'ta kaynak kodu indirdiysen de `Arsevan-Studio.cmd` dosyasına çift tıkla, macOS ve Linux'ta `npm start` yaz. Program ilk açılışta paketleri kurar ve sayfayı derler. Ayrıntılar `parcalar/gunluk.log` dosyasına yazılır. Örnek sesler `node araclar/ornek-ses.mjs` ile yeniden üretilir.
+Windows'ta kaynak kodu indirdiysen de `Arsevan-Studio.cmd` dosyasına çift tıkla, macOS ve Linux'ta `npm start` yaz. İkisi de bilgisayarda kurulu Node.js 22.18 veya yenisini ister. Program ilk açılışta paketleri kurar ve sayfayı derler. Ayrıntılar `parcalar/gunluk.log` dosyasına yazılır. Örnek sesler `node araclar/ornek-ses.mjs` ile yeniden üretilir.
 
 | Klasör | İçinde ne var |
 |---|---|
