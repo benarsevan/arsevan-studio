@@ -7,7 +7,7 @@ import burada from './resim/burada.webp?url';
 import cizilmis from './resim/cizilmis.webp?url';
 import { bagliMi, ilkMesaj, yaptirPenceresi } from './yaptir.ts';
 import { type BaglantiHaberi, haberHatasi, yardimci } from '../yardimci.ts';
-import { chatgptDugmesi } from './baglantilar.ts';
+import { chatgptDugmesi, YALNIZ_WINDOWS } from './baglantilar.ts';
 import { duyuru } from './ortak.ts';
 import { pencere } from './pencere.ts';
 
@@ -37,6 +37,7 @@ export const yardimciMi = (b: Baglam): boolean => yardimcida && bagliMi() && !ke
 export const ikiYolMu = (b: Baglam): boolean => donuldu || (b.ilkGelis() && !kendim && !yardimciMi(b));
 /** Birinci yol. ChatGPT bağlıysa sohbet açılır, değilse önce giriş penceresi gelir. Bilgisayardaki yapay zekâ uygulamasını kullanan kişinin yolu altta durur. */
 export function yapayZekamYapsin(b: Baglam, karakteriVar: boolean): void {
+  if (!yardimci.cizebilir) { pencere(YAPSIN, (kapat) => [h('div', { sinif: 'kat yapsinGovde' }, h('p', { sinif: 'buyuk' }, YALNIZ_WINDOWS), dugme(YAPACAGIM, () => { kapat(); sec(b); }, 'ana'))]); return; }
   istendi = true; if (yardimci.chatgpt.bagli) { b.sohbet(); return; }
   const bilgi = duyuru(); let birak = (): void => undefined; pencere(YAPSIN, (kapat) => {
     const geldi = () => { if (yardimci.chatgpt.bagli) { kapat(); b.sohbet(); } }; const olay = (e: Event) => { const { id, hata } = (e as CustomEvent<BaglantiHaberi>).detail; if (id !== 'chatgpt') return; if (hata) bilgi.hata(haberHatasi(hata)); else geldi(); }; yardimci.addEventListener('baglanti', olay); birak = () => yardimci.removeEventListener('baglanti', olay);
