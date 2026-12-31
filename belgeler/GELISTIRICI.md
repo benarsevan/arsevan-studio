@@ -95,6 +95,7 @@ src/ekranlar/sohbet.ts → sunucu/yardimci/sohbet.ts ──→ ChatGPT (sunucu/b
 | `ARSEVAN_PORT` | Bağlantı noktasını değiştirir, varsayılan 5280 |
 | `ARSEVAN_VERI` | Veri klasörünü değiştirir |
 | `ARSEVAN_TARAYICI=0` | Sayfanın kendiliğinden açılmasını durdurur |
+| `ARSEVAN_GUNCELLEME=0` | GitHub'da yeni sürüm aranmasını durdurur |
 | `ARSEVAN_SISTEM=1` | Paketteki Node.js ve inen FFmpeg yerine bilgisayarda kurulu olanları kullanır. macOS ve Linux'ta hep kurulu olanlar kullanılır |
 
 Windows'ta kaynak kodu indirdiysen de `Arsevan-Studio.cmd` dosyasına çift tıkla, macOS ve Linux'ta `npm start` yaz. İkisi de bilgisayarda kurulu Node.js 22.18 veya yenisini ister. Program ilk açılışta paketleri kurar ve sayfayı derler. Ayrıntılar `parcalar/gunluk.log` dosyasına yazılır. Örnek sesler `node araclar/ornek-ses.mjs` ile yeniden üretilir.

@@ -27,17 +27,18 @@ import { govde, hostDenetle, istekDenetle } from './guvenlik.ts';
 import { Karakterler } from './karakter.ts';
 import { KLASOR, YERLER } from './klasor.ts';
 import { sahneKodu } from './sahne.ts';
+import { Surum } from './surum.ts';
 import { Taslaklar } from './taslak.ts';
 import { VideoIsleri } from './video.ts';
 import { EK_BOYU, Sohbet } from './yardimci/sohbet.ts';
 import { gorulenResim } from './yardimci/yerel.ts';
 
-export interface ApiAyari { port: number; veri: string; gemini?: Gemini; yazici?: Yazici; /** özel sahnelerin klasörü */ sahneler?: string; /** komut satırından gelen işler */ ajan?: Ajan; /** açık sekmeler */ canli?: Canli; /** içinde "dosyalar" bulunan klasör */ kok?: string; /** kişinin ChatGPT hesabı; testte sahtesi */ chatgpt?: Chatgpt; /** Suno gibi bağlı servisler */ servisler?: Servisler; sohbet?: Sohbet }
+export interface ApiAyari { port: number; veri: string; gemini?: Gemini; yazici?: Yazici; /** özel sahnelerin klasörü */ sahneler?: string; /** komut satırından gelen işler */ ajan?: Ajan; /** açık sekmeler */ canli?: Canli; /** içinde "dosyalar" bulunan klasör */ kok?: string; /** kişinin ChatGPT hesabı; testte sahtesi */ chatgpt?: Chatgpt; /** Suno gibi bağlı servisler */ servisler?: Servisler; sohbet?: Sohbet; /** yeni sürüm haberi */ yeniSurum?: Surum }
 /** Kutuda çizilen karakterin cevabı birkaç MB tutar; öteki isteklerin sınırı 1 MB. */
 const CIZIM_BOYU = 128e6;
 const BU_KLASOR = kimlik(join(import.meta.dirname, '..'));
 export function apiKur(a: ApiAyari) {
-  const taslaklar = new Taslaklar(a.veri), karakterler = new Karakterler(a.veri, taslaklar), video = new VideoIsleri(a.veri), gemini = a.gemini ?? new Gemini(), yazici = a.yazici ?? new Yazici(), canli = a.canli ?? new Canli(join(a.veri, 'acik-sekme')), adimlar = new Adimlar({ taslaklar, video, haber: () => canli.yolla({ tur: 'adim' }), ...(a.kok ? { kok: a.kok } : {}), ...(a.ajan ? { hafiza: async () => (await a.ajan!.hafizaOku()).hafiza } : {}) }); void video.temizle();
+  const taslaklar = new Taslaklar(a.veri), karakterler = new Karakterler(a.veri, taslaklar), video = new VideoIsleri(a.veri), gemini = a.gemini ?? new Gemini(), yazici = a.yazici ?? new Yazici(), yeniSurum = a.yeniSurum ?? new Surum(), canli = a.canli ?? new Canli(join(a.veri, 'acik-sekme')), adimlar = new Adimlar({ taslaklar, video, haber: () => canli.yolla({ tur: 'adim' }), ...(a.kok ? { kok: a.kok } : {}), ...(a.ajan ? { hafiza: async () => (await a.ajan!.hafizaOku()).hafiza } : {}) }); void video.temizle();
   const kasa = new Kasa(join(a.veri, 'baglantilar.json')), chatgpt = a.chatgpt ?? new Chatgpt(kasa), servisler = a.servisler ?? new Servisler(kasa), sohbet = a.sohbet ?? new Sohbet(join(a.veri, 'sohbet.json'), chatgpt, servisler, (h) => canli.yolla({ tur: 'sohbet', ...h }), { port: a.port, ...(a.kok ? { kok: a.kok } : {}) });
   const json = (y: ServerResponse, v: unknown) => { y.setHeader('Content-Type', 'application/json; charset=utf-8'); y.setHeader('Cache-Control', 'no-store'); y.end(JSON.stringify(v)); };
   const oku = async (i: IncomingMessage, enCok = 1e6) => { try { return nesne(JSON.parse((await govde(i, enCok)).toString('utf8'))); } catch (h) { throw h instanceof ArsHata ? h : new ArsHata('ARS-104', 'İstek okunamadı.'); } };
@@ -49,6 +50,7 @@ export function apiKur(a: ApiAyari) {
     const m = i.method ?? 'GET', p = u.pathname.split('/').slice(2).map(decodeURIComponent), [bolum, id = '', alt = '', ad = ''] = p;
     if (bolum === KUTU_YOLU && m === 'GET') return kutuVer(y);
     if (bolum === 'durum' && m === 'GET') return json(y, { uygulama: 'arsevan-studio', klasor: BU_KLASOR, /** kişi ChatGPT'de bu yolu yapıştırır; başka site okuyamaz (istekDenetle), günlüğe yazılmaz */ yol: KLASOR, /** çalışan sürüm; klasördeki dosyalar yenilendiyse baslat.mjs eskisinin açık kaldığını anlar */ surum: canli.surum, kayit: kimlik(a.veri), pencere: process.env.ARSEVAN_AJAN !== '1', ffmpeg: !!ffmpegKlasoru(), gemini: gemini.hazir, /** sayfa sonradan açıldıysa yapay zekânın bağlandığını buradan öğrenir */ ajanAn: a.ajan?.komutAn ?? 0 });
+    if (bolum === 'surum' && m === 'GET') return json(y, { yeni: await yeniSurum.bak() });
     if (bolum === 'canli' && m === 'GET') {
       if (id === 'acik') { const acik = await canli.acikMi(true); if (acik) canli.yolla({ tur: 'goster' }); return json(y, { acik }); }   // çift tıklanan program sekme açmadan önce sorar
       const sekme = u.searchParams.get('sekme') ?? ''; if (id || !/^[\w-]{8,40}$/.test(sekme)) throw new ArsHata('ARS-104'); canli.baglan(sekme, y); return;
