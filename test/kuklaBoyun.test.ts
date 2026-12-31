@@ -1,6 +1,6 @@
 /** Boynu baştan ayırma: kesim yalnız boynun sütunlarındadır, sağdaki uzun çene kesim satırının altına inince de bütün kalır. */
 import { describe, expect, it } from 'vitest';
-import { boyunBul, boynuSil } from '../src/kukla/boyun.ts';
+import { basSusu, boyunBul, boynuSil, susuSil } from '../src/kukla/boyun.ts';
 
 const W = 200, ALT = 170, TEN = [200, 160, 120], AGIZ = [120, 30, 30];
 type Kutu = readonly [x0: number, y0: number, x1: number, y1: number, renk?: number[]];
@@ -23,5 +23,18 @@ describe('boyun', () => {
   });
   it('yakanın önünde baştan kalan boyun durmaz', () => {
     const sakin = cizim(), d = sakin.slice(), b = boyunBul(sakin, W, ALT, 12); boynuSil(d, sakin, W, b, (x) => (x < 60 ? 125 : Infinity)); const yer = (x: number, y: number) => d[(y * W + x) * 4 + 3]!; expect(yer(45, 126)).toBe(0); expect(yer(80, 126)).toBeGreaterThan(200); expect(yer(45, 60)).toBe(255);
+  });
+  describe('baştan boynun önüne sarkan süs', () => {
+    const FULAR = [180, 50, 85], CIZGI = [20, 18, 16], KOYU = [150, 118, 88], ten = [200, 160, 120] as const, BEYAZ = [235, 232, 228] as const, dugum: Kutu[] = [[52, 96, 78, 160, CIZGI], [56, 90, 74, 156, FULAR]], bul = (d: Uint8ClampedArray) => { const b = boyunBul(d, W, ALT, 12); return { b, sus: basSusu(d, W, b, [ten]) }; };
+    it('düğüm bütün hâliyle başta kalır, çevresindeki boyun silinir', () => {
+      const d = cizim(...dugum), { b, sus } = bul(d); for (const [x, y] of [[65, 150], [54, 140], [65, 158]] as const) expect(sus![y * W + x], `düğüm ${x},${y}`).toBe(1); expect(sus![150 * W + 44]).toBe(0);
+      const v = d.slice(); boynuSil(v, d, W, b, undefined, sus); const a = (x: number, y: number) => v[(y * W + x) * 4 + 3]!; expect(a(65, 150)).toBe(255); expect(a(65, 154)).toBe(255); expect(a(44, 168)).toBe(0);
+    });
+    it('düğümün arkası tenle dolar', () => {
+      const d = cizim(...dugum), { b, sus } = bul(d), t = susuSil(d, W, b, sus!, ten); for (const y of [120, 140, 155]) for (let j = 0; j < 3; j++) expect(Math.abs(t.d[(y * W + 65) * 4 + j]! - TEN[j]!)).toBeLessThan(10); expect(t.kenar(140)).toEqual([40, 89]);
+    });
+    it('boynun gölgesi, kolye ve tenle aynı renkteki çene süs sayılmaz', () => { for (const d of [cizim(), cizim([40, 100, 60, W, KOYU]), cizim([45, 145, 85, 158, FULAR]), cizim([60, 100, 180, 160])]) expect(bul(d).sus).toBeNull(); });
+    it('göğse inen beyaz tüy gövdede de varsa boynundur', () => { const d = cizim([55, 90, 75, W, [...BEYAZ]]), b = boyunBul(d, W, ALT, 12); expect(basSusu(d, W, b, [ten])).not.toBeNull(); expect(basSusu(d, W, b, [ten, BEYAZ])).toBeNull(); });
+    it('boyun gövdeden başka renkte çizilmişse hiçbir yer süs sayılmaz', () => { const d = cizim([40, 100, 90, W, FULAR]); expect(bul(d).sus).toBeNull(); });
   });
 });

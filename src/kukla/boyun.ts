@@ -24,6 +24,34 @@ export function boyunBul(d: Veri, W: number, alt: number, enAz: number): Boyun {
 const YAN = 9, INCE = 24;
 /** Baş eğilince boynun baştaki ucu yakanın üstüne binmesin diye bırakılan boşluk. */
 const DONME = 16;
+/** Rengin tona göre farkı; gölge ve ışık aynı ton sayılır. */
+const tonFarki = (d: Veri, i: number, [r, g, b]: Renk): number => { const t = d[i]! + d[i + 1]! + d[i + 2]! || 1, u = r + g + b || 1; return Math.abs(d[i]! / t - r / u) + Math.abs(d[i + 1]! / t - g / u) + Math.abs(d[i + 2]! / t - b / u); };
+export type Renk = readonly [r: number, g: number, b: number];
+/** Bundan çok ayrılan renk ten değildir. */
+const BASKA_TON = 0.13, /** süsün dış çizgisinin en çok kalınlığı, başın enine oranla */ CIZGI = 0.028;
+/** Baştan boynun önüne sarkan süs: başörtüsünün düğümü, uzun sakal, öne düşen saç. Boyun gibi silinmez, başla birlikte döner. ten: gövdedeki boynun renkleri; göğse inen beyaz tüy gövdede de sürer, süs değildir. Başa değmeyen kolye ve yaka süs sayılmaz. Süs yoksa null; varsa 1 olan pikseller süstür. */
+export function basSusu(d: Veri, W: number, { ust, cene, alt, kenar, tavan }: Boyun, ten: readonly Renk[]): Float32Array | null {
+  const y0 = Math.max(0, Math.round(ust - W * 0.05)), y1 = Math.min(d.length / 4 / W, alt + 7), isik = (p: number) => d[p * 4]! + d[p * 4 + 1]! + d[p * 4 + 2]!, dolu = (p: number) => d[p * 4 + 3]! > 128, tur = new Uint8Array(W * y1); let tenli = 0, baska = 0;
+  for (let y = y0; y < y1; y++) { const [a, b] = kenar(y); for (let x = Math.max(1, a - YAN); x <= Math.min(W - 2, b + YAN); x++) { const p = y * W + x; if (!dolu(p) || isik(p) < 200) continue; const o = ten.every((r) => tonFarki(d, p * 4, r) > BASKA_TON); if (o) tur[p] = 1; if (y >= cene && y < alt) o ? baska++ : tenli++; } }
+  // Boynun kendisi tene benzemiyorsa iki kağıt başka renkte çizilmiştir; neyin süs olduğu bilinmez
+  if (!baska || tenli < baska * 0.4) return null;
+  const sus = new Float32Array(W * (d.length / 4 / W)), en = kenar(alt - 7)[1] - kenar(alt - 7)[0]; let cephe: number[] = [], n = 0;
+  for (let y = y0; y < y1; y++) for (let x = 1; x < W - 1; x++) { if (tur[y * W + x] !== 1) continue; const l = [y * W + x]; tur[l[0]!] = 2; let tepe = y, altta = 0; for (let i = 0; i < l.length; i++) { const p = l[i]!, Y = Math.floor(p / W); tepe = Math.min(tepe, Y); if (Y > Math.max(cene, tavan(p % W))) altta++; for (const q of [p - 1, p + 1, p - W, p + W]) if (tur[q] === 1) { tur[q] = 2; l.push(q); } } if (tepe >= cene || altta < en) continue; for (const p of l) sus[p] = 1; cephe.push(...l); n += altta; }
+  if (!n) return null;
+  // Süsün koyu dış çizgisi ve yumuşak kenarı da süstür
+  for (let k = Math.round(W * CIZGI); k > 0; k--) { const yeni: number[] = []; for (const p of cephe) for (const q of [p - 1, p + 1, p - W, p + W]) if (q >= y0 * W && q < y1 * W && !sus[q] && d[q * 4 + 3]! > 8 && isik(q) < 260) { sus[q] = 1; yeni.push(q); } cephe = yeni; }
+  return sus;
+}
+/** Süsün arkasında kalan boyun: süs silinir, yeri iki yanındaki tenle dolar. Boynun süsle örtülen kenarı altındaki satırlardan sürer. */
+export function susuSil(d: Veri, W: number, { alt, kenar }: Boyun, sus: Float32Array, ten: Renk): { d: Veri; kenar: Boyun['kenar'] } {
+  const v = d.slice(), H = d.length / 4 / W, son = Math.min(H, alt + 7), kenarlar: [number, number][] = [], ilk = sus.indexOf(1), y0 = Math.floor(ilk / W), dolu = (x: number, y: number) => d[(y * W + x) * 4 + 3]! > DOLU, kirli = (x: number, y: number) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (sus[(Math.min(H - 1, y + j)) * W + x + i]) return true; return false; }, CIZ = Math.round(W * CIZGI);
+  let sag = -1, sol = -1, sagY = son - 1, solY = son - 1; for (let y = son - 1; y >= y0; y--) { const [a, b] = kenar(y), A = Math.round(a), B = Math.round(b); if (sol < 0 || (!kirli(A, y) && Math.abs(A - sol) < 6)) { sol = A; solY = y; } if (sag < 0 || (!kirli(B, y) && Math.abs(B - sag) < 6)) { sag = B; sagY = y; } kenarlar[y] = [sol, sag];
+    const isikli = (x: number) => { const i = (y * W + x) * 4; return !kirli(x, y) && dolu(x, y) && d[i]! + d[i + 1]! + d[i + 2]! > 260 && tonFarki(d, i, ten) < BASKA_TON; }, renk = (x: number, yon: 1 | -1): Renk | null => { for (let n = 0; x > sol && x < sag; x += yon) if (isikli(x) && ++n > 2) { const i = (y * W + x) * 4; return [d[i]!, d[i + 1]!, d[i + 2]!]; } return null; };
+    for (let x = Math.max(2, sol - 3 * YAN); x < Math.min(W - 2, sag + 6 * YAN); x++) { if (!kirli(x, y)) continue; const i = (y * W + x) * 4; if (x < sol || x > sag) { v[i + 3] = 0; continue; }
+      const kopya = x < sol + CIZ ? (solY * W + x) * 4 : x > sag - CIZ ? (sagY * W + x) * 4 : -1; if (kopya >= 0) { for (let j = 0; j < 4; j++) v[i + j] = d[kopya + j]!; continue; }
+      let l = x, r = x; while (l > sol && kirli(l, y)) l--; while (r < sag && kirli(r, y)) r++; const L = renk(l, -1) ?? renk(r, 1) ?? ten, R = renk(r, 1) ?? L, t = (x - l) / Math.max(1, r - l), h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, tane = (h - Math.floor(h) - 0.5) * 12; for (let j = 0; j < 3; j++) v[i + j] = L[j]! + (R[j]! - L[j]!) * t + tane; v[i + 3] = 255; } }
+  return { d: v, kenar: (y) => kenarlar[Math.max(y0, Math.min(son - 1, Math.floor(y)))] ?? kenar(y) };
+}
 /** Yüzden boynu siler, d değişir. sakin: aynı düzendeki sakin baş. Boynun sütunlarında çenenin altı yavaşça saydamlaşır, aşağısı boyun katmanından gelir; tavanın üstü başındır, kalır; ağzı açılan yüzün boynun önüne düşen çenesi kalır. yaka: sütunda kumaşın başladığı satır; baştaki boyun kumaşın üstüne taşmaz. cenede: çenenin veya sakalın kesin bilinen yeri, 0-1; boynun önünde de silinmez. */
 export function boynuSil(d: Veri, sakin: Veri, W: number, { ust, cene, alt, kenar, tavan }: Boyun, yaka: (x: number) => number = () => Infinity, cenede: Float32Array | null = null): void {
   const y0 = Math.floor(Math.min(ust - 12, cene)), H = d.length / 4 / W - y0, T = W + 1, gecis = (alt - cene) * 0.45, say = (dolu: (p: number) => boolean) => { const top = new Int32Array(T * (H + 1)); for (let y = 0; y < H; y++) for (let x = 0, n = 0; x < W; x++) { if (dolu(y * W + x)) n++; top[(y + 1) * T + x + 1] = top[y * T + x + 1]! + n; } return (x: number, y: number, R: number) => { const a = Math.max(0, x - R), b = Math.min(W, x + R + 1), u = Math.max(0, y - R), n = Math.min(H, y + R + 1); return (top[n * T + b]! - top[u * T + b]! - top[n * T + a]! + top[u * T + a]!) / ((b - a) * (n - u)); }; };
