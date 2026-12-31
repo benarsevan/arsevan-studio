@@ -1,4 +1,4 @@
-/** Siyah pencerede ilk açılışta görünen iki satır; Arsevan-Studio.cmd dosyasında da aynısı yazar. */
+/** Siyah pencerede ilk açılışta görünen iki satır. */
 export const ILK_ACILIS: readonly string[];
 export interface Parca { ad: string; surum: string; uzanti?: string; boyut: number; ozet: string; adres: string }
 export type IndirmeSonucu = 'tamam' | 'internet' | 'bozuk' | 'yer' | 'durdu' | 'acilmadi';

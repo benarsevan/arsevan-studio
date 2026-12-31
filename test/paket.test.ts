@@ -24,7 +24,7 @@ it('rapor sözü ve indirme adresi her yerde aynıdır; siyah pencerede bozulaca
   for (const ad of ['Arsevan-Studio.cmd', 'README.md', 'acilis/OKU.txt']) expect(readFileSync(ad, 'utf8')).toContain(RAPOR_SOZU); for (const ad of ['Arsevan-Studio.cmd', 'README.md']) expect(readFileSync(ad, 'utf8')).toContain(INDIRME_ADRESI);
   expect(RAPOR_SOZU).toContain(`${RAPOR_ADRESI} adresine`); expect(RAPOR_SOZU).toContain('herkes görür'); expect(RAPOR_SOZU + INDIRME_ADRESI).not.toMatch(/[%&^|<>"!]/);
 });
-it('ilk hazırlığın raporuna günlükten satır girmez', () => { const m = readFileSync('Arsevan-Studio.cmd', 'utf8'), rapor = m.slice(m.indexOf('\r\n:rapor\r\n'), m.indexOf('\r\n:mesgul\r\n')); expect(rapor).toContain('Kalan disk'); expect(rapor).not.toMatch(/GUNLUK|findstr|%USERNAME%|%CD%/i); });
+it('çift tıklanan dosyalar internetten indirmez ve başka araç çalıştırmaz; Defender öyle dosyayı truva atı sanıyor', () => { for (const ad of ['Arsevan-Studio.cmd', 'studio.cmd']) expect(readFileSync(ad, 'utf8'), ad).not.toMatch(/curl|certutil|powershell|bitsadmin|tar\.exe|findstr|ping\.exe/i); });
 it('aynı adlı başka ses eskisinin üstüne yazılmaz; aynı ses ikinci kez kopyalanmaz', () => {
   const k = join(kok, 'dosyalar'); yaz('Kayıt.m4a', 'bir'); expect(kopyala(join(kok, 'Kayıt.m4a'), k)).toBe('Kayıt.m4a'); expect(kopyala(join(kok, 'Kayıt.m4a'), k)).toBe('Kayıt.m4a'); yaz('Kayıt.m4a', 'iki'); for (let i = 0; i < 2; i++) expect(kopyala(join(kok, 'Kayıt.m4a'), k)).toBe('Kayıt-2.m4a');
   expect(readdirSync(k).sort()).toEqual(['Kayıt-2.m4a', 'Kayıt.m4a']); expect(readFileSync(join(k, 'Kayıt.m4a'), 'utf8')).toBe('bir'); expect(existsSync(join(k, 'Kayıt-3.m4a'))).toBe(false);

@@ -84,12 +84,12 @@ Yapay zekâya "karakterimin klasörünü hazırla" dersen `karakterler` klasör�
 ### Neler gerekir?
 
 - Bilgisayar: Windows 10 veya 11 (64 bit), M1 veya daha yeni işlemcili Mac ya da Linux
-- İlk açılışta internet, yaklaşık 160 MB iner. Sesini programa yazdırırsan bir kez 199 MB daha iner
+- İlk açılışta internet, yaklaşık 120 MB iner. Sesini programa yazdırırsan bir kez 199 MB daha iner
 - Mikrofon veya hazır bir ses dosyası
 - Yaklaşık 1 GB boş yer. Kurulu hâli 0,5 GB tutar, kalanı videolarına yeter
 - ChatGPT hesabı, yalnız kendi karakterini çizdireceksen. Claude veya Gemini de kendi uygulamasıyla olur
 
-Windows'ta başka bir program kurman gerekmez. Python, Node.js veya video programı aranmaz, gerekenler ilk açılışta bu klasöre iner. Sayfa Chrome veya Edge'de çalışır, Edge Windows ile birlikte gelir.
+Windows'ta başka bir program kurman gerekmez. Python, Node.js veya video programı aranmaz. Node.js ZIP'in içindedir, video programı ilk açılışta bu klasöre iner. Sayfa Chrome veya Edge'de çalışır, Edge Windows ile birlikte gelir.
 
 Mac'te ve Linux'ta önce Node.js ve FFmpeg'i kurarsın, sonra programı `npm start` ile açarsın. Mac adımları [arsevan.studio/indir](https://arsevan.studio/indir#mac) sayfasında, Linux adımları [geliştirici notlarında](belgeler/GELISTIRICI.md).
 
@@ -105,7 +105,7 @@ ZIP'i indir → "Tümünü ayıkla" de → Arsevan-Studio'ya çift tıkla
 2. İndirdiğin dosyaya sağ tıkla, "Tümünü ayıkla" de. Klasör yerine `C:\ArsevanStudio` yaz, sonra "Ayıkla"ya bas. Masaüstü ve Belgeler OneDrive'a bağlıysa oraya koyduğun videolar internete de yüklenir.
 3. Açılan klasördeki `Arsevan-Studio` dosyasına çift tıkla.
 
-İlk açılışta siyah bir pencere gelir ve yaklaşık 160 MB indirir. Bitince program tarayıcında bir sekmede açılır. Sonraki açılışlarda internet gerekmez.
+İlk açılışta siyah bir pencere gelir ve yaklaşık 120 MB indirir. Bitince program tarayıcında bir sekmede açılır. Sonraki açılışlarda internet gerekmez.
 
 Varsayılan tarayıcın Chrome veya Edge ise sekme orada açılır. Başkaysa bilgisayardaki Chrome, o yoksa Edge kullanılır. İkisi de yoksa varsayılan tarayıcın açılır. Studio tek sekmede kalır. Yapay zekâ çalışırken bu sekmeyi açık bırak, yaptığı değişiklik orada hemen görünür.
 
@@ -116,7 +116,7 @@ Program siyah pencere açıkken çalışır. Onu küçültebilirsin, kapatırsan
 **Yeni sürüme geçmek için:**
 
 1. Siyah pencereyi ve programın sekmesini kapat. [Yeni ZIP'i](https://github.com/benarsevan/arsevan-studio/releases/latest/download/Arsevan-Studio.zip) yeni bir klasöre ayıkla, örneğin `C:\ArsevanStudio-2`.
-2. Eski klasördeki `dosyalar`, `karakterler` ve `videolar` klasörlerini yeni klasöre kopyala, sonra oradaki `Arsevan-Studio` dosyasına çift tıkla. Program parçaları bir kez daha iner.
+2. Eski klasördeki `dosyalar`, `karakterler` ve `videolar` klasörlerini yeni klasöre kopyala, sonra oradaki `Arsevan-Studio` dosyasına çift tıkla. Video programı bir kez daha iner.
 3. Yapay zekâyla çalışıyorsan ChatGPT'de de yeni klasörü aç.
 
 "Karakterim" ve "Videolarım" sekmeleri kendiliğinden dolu gelir, çünkü o kayıtlar `%LOCALAPPDATA%\ArsevanStudio` klasöründe durur.
@@ -130,6 +130,8 @@ Programı yapay zekâ açtıysa siyah pencere yoktur. Sekmeyi kapattıktan sonra
 **"Dosya Aç - Güvenlik Uyarısı" çıkarsa:** Pencerede "Bilinmeyen Yayımcı" yazar, çünkü programın dijital imzası yok. ZIP'i bu sayfadan indirdiysen "Çalıştır"a bas. "Bu dosyayı açmadan önce her zaman sor" kutusunun işaretini kaldırırsan bir daha sormaz.
 
 **"Windows kişisel bilgisayarınızı korudu" çıkarsa:** Önce "Ek bilgi"ye, sonra "Yine de çalıştır"a bas.
+
+**Virüs programın dosyayı silerse veya "Truva Atı" derse:** 0.2.1 ve önceki sürümlerde Windows Defender `Arsevan-Studio` dosyasını silebiliyordu, son sürümü indir. Son sürümde de olursa virüs programını kapatma, [sorunu yaz](https://github.com/benarsevan/arsevan-studio/issues) ve uyarıda görünen adı ekle.
 
 **Akıllı Uygulama Denetimi engellerse veya çift tıklayınca hiçbir şey olmazsa:**
 

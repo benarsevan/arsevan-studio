@@ -1,13 +1,13 @@
 /** Üretilen ZIP'i hiç kurulmamış bir bilgisayardaki gibi dener ve tek satır yazar: GEÇTİ veya KALDI ve nedeni.
- *  npm run paket-dene            Node.js ve FFmpeg önceki indirmeden (cikti/onbellek) alınır, internet kapalı sayılır
- *  npm run paket-dene -- --tam   ikisi de gerçekten iner
+ *  npm run paket-dene            FFmpeg önceki indirmeden (cikti/onbellek) alınır, internet kapalı sayılır
+ *  npm run paket-dene -- --tam   FFmpeg gerçekten iner
  *  Program açılır, sahte mikrofonla kayıt yapılır, video indirilir ve ffprobe ile denetlenir. Ayrıntı cikti/paket-denemesi.log, video cikti/paket-denemesi.mp4 dosyasındadır. */
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { FFMPEG, NODE } from '../acilis/indir.mjs';
+import { FFMPEG } from '../acilis/indir.mjs';
 import { klasorFarki } from './paketIci.mjs';
 
 const kok = join(import.meta.dirname, '..'), cikti = join(kok, 'cikti'), zip = join(cikti, 'Arsevan-Studio.zip'), onbellek = join(cikti, 'onbellek'), tam = process.argv.includes('--tam'), S = process.env.SystemRoot ?? 'C:\\Windows', SYS = join(S, 'System32');
@@ -28,7 +28,7 @@ async function dene() {
   const c = spawnSync(join(SYS, 'tar.exe'), ['-xf', '../Arsevan-Studio.zip'], { cwd: klasor, encoding: 'utf8' }); if (c.status !== 0) ol(`ZIP çıkarılamadı: ${c.stderr.trim()}`); const fark = klasorFarki(join(kok, 'cizim'), join(klasor, 'cizim')); if (fark.length) ol(`ZIP'teki çizim takımı kaynaktakiyle aynı değil: ${fark.join(', ')}`);
   if (!tam) {
     mkdirSync(onbellek, { recursive: true });
-    for (const p of [NODE, FFMPEG]) { const ad = `${p.ad}-${p.surum}.zip`, y = join(onbellek, ad); if (!existsSync(y) || statSync(y).size !== p.boyut) { not(`önbelleğe iniyor: ${ad}`); const i = spawnSync(join(SYS, 'curl.exe'), ['-q', '-sSfL', '--ssl-no-revoke', '-o', ad, p.adres], { cwd: onbellek, encoding: 'utf8' }); if (i.status !== 0) { rmSync(y, { force: true }); ol(`Önbellek için indirme tamamlanmadı: ${i.stderr.trim()}`); } } copyFileSync(y, join(program, 'parcalar', 'indirme', ad)); }
+    for (const p of [FFMPEG]) { const ad = `${p.ad}-${p.surum}.zip`, y = join(onbellek, ad); if (!existsSync(y) || statSync(y).size !== p.boyut) { not(`önbelleğe iniyor: ${ad}`); const i = spawnSync(join(SYS, 'curl.exe'), ['-q', '-sSfL', '--ssl-no-revoke', '-o', ad, p.adres], { cwd: onbellek, encoding: 'utf8' }); if (i.status !== 0) { rmSync(y, { force: true }); ol(`Önbellek için indirme tamamlanmadı: ${i.stderr.trim()}`); } } copyFileSync(y, join(program, 'parcalar', 'indirme', ad)); }
   }
   // Kişinin bilgisayarı: PATH'te yalnız Windows klasörleri var. Önbellekli denemede indirme adresleri ulaşılmazdır.
   const ortam = Object.fromEntries(['SystemRoot', 'SystemDrive', 'windir', 'ComSpec', 'TEMP', 'TMP', 'USERPROFILE', 'USERNAME', 'APPDATA', 'LOCALAPPDATA', 'ProgramData', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramW6432', 'PATHEXT', 'PROCESSOR_ARCHITECTURE', 'PROCESSOR_IDENTIFIER', 'NUMBER_OF_PROCESSORS'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));

@@ -6,7 +6,6 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ILK_ACILIS } from '../acilis/indir.mjs';
 import { veriYolu } from '../acilis/kapi.mjs';
 import { ayikla } from '../acilis/rapor.mjs';
 import { KLASOR } from '../sunucu/klasor.ts';
@@ -114,4 +113,4 @@ it('hata listesi ekrandaki sözlerle aynıdır', async () => { const m = await r
 it('ekrandaki hatalar günlük dille yazılır', () => { for (const [kod, l] of Object.entries(HATALAR)) if (kod !== 'ARS-404') expect(l.join(' ')).not.toMatch(/prompt|JSON|\bAPI\b|WAV|PNG|FPS|katman|manifest|model|render|localhost/i); });
 it('"Neye ihtiyacım var?" cevapları README ile aynıdır', async () => { const m = await readFile('README.md', 'utf8'); for (const [soru, cevap] of NE_LAZIM) { expect(m).toContain(soru); expect(m).toContain(cevap); } });
 it('başlatıcı Windows satır sonu kullanır; yoksa cmd.exe satırları yanlış böler', async () => { expect(await readFile('Arsevan-Studio.cmd', 'utf8')).not.toMatch(/[^\r]\n/); });
-it('siyah pencerenin iki dosyası aynı sözü söyler', async () => { const cmd = await readFile('Arsevan-Studio.cmd', 'utf8'), kod = `${await readFile('acilis/indir.mjs', 'utf8')}${await readFile('baslat.mjs', 'utf8')}${await readFile('acilis/ekran.mjs', 'utf8')}`, l = [...cmd.matchAll(/^echo {3}(\S.*?)\r$/gm)].map((m) => m[1]!), YALNIZ_CMD = /ARSEVAN STUDIO|ZIP|Tümünü|açılan klasördeki|bu klasöre dosya|ArsevanStudio|Windows|Dosya 1|bir tuşa bas/; expect(l.filter((x) => !YALNIZ_CMD.test(x) && !kod.includes(x))).toEqual([]); for (const x of ILK_ACILIS) expect(l).toContain(x); });
+it('siyah pencerenin iki dosyası aynı sözü söyler', async () => { const cmd = await readFile('Arsevan-Studio.cmd', 'utf8'), kod = `${await readFile('acilis/indir.mjs', 'utf8')}${await readFile('baslat.mjs', 'utf8')}${await readFile('acilis/derle.mjs', 'utf8')}${await readFile('acilis/ekran.mjs', 'utf8')}`, l = [...cmd.matchAll(/^echo {3}(\S.*?)\r$/gm)].map((m) => m[1]!), YALNIZ_CMD = /ARSEVAN STUDIO|ZIP|Tümünü|açılan klasördeki|bu klasöre dosya|ArsevanStudio|Windows|Node\.js|bir tuşa bas/; expect(l.filter((x) => !YALNIZ_CMD.test(x) && !kod.includes(x))).toEqual([]); });
