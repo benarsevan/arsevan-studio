@@ -33,7 +33,7 @@ import { VideoIsleri } from './video.ts';
 import { EK_BOYU, Sohbet } from './yardimci/sohbet.ts';
 import { gorulenResim } from './yardimci/yerel.ts';
 
-export interface ApiAyari { port: number; veri: string; gemini?: Gemini; yazici?: Yazici; /** özel sahnelerin klasörü */ sahneler?: string; /** komut satırından gelen işler */ ajan?: Ajan; /** açık sekmeler */ canli?: Canli; /** içinde "dosyalar" bulunan klasör */ kok?: string; /** kişinin ChatGPT hesabı; testte sahtesi */ chatgpt?: Chatgpt; /** Suno gibi bağlı servisler */ servisler?: Servisler; sohbet?: Sohbet; /** yeni sürüm haberi */ yeniSurum?: Surum }
+export interface ApiAyari { port: number; veri: string; gemini?: Gemini; yazici?: Yazici; /** özel sahnelerin klasörü */ sahneler?: string; /** komut satırından gelen işler */ ajan?: Ajan; /** açık sekmeler */ canli?: Canli; /** içinde "dosyalar" bulunan klasör */ kok?: string; /** kişinin ChatGPT hesabı; testte sahtesi */ chatgpt?: Chatgpt; /** Suno gibi bağlı servisler */ servisler?: Servisler; sohbet?: Sohbet; /** yeni sürüm haberi */ yeniSurum?: Surum; /** programın çalıştığı sistem; verilmezse process.platform */ sistem?: string }
 /** Kutuda çizilen karakterin cevabı birkaç MB tutar; öteki isteklerin sınırı 1 MB. */
 const CIZIM_BOYU = 128e6;
 const BU_KLASOR = kimlik(join(import.meta.dirname, '..'));
@@ -96,7 +96,7 @@ export function apiKur(a: ApiAyari) {
   /** Giriş kişinin tarayıcısında sürer; bitince açık sayfaya haber gider. Adres günlüğe yazılmaz, içinde kişinin e-postası olabilir. */
   const girisiIzle = (id: string, g: { adres: string; bitti: Promise<void> }) => { void g.bitti.then(() => canli.yolla({ tur: 'baglanti', id }), (h: unknown) => { if (h instanceof GirisBirakildi) return; const e = h instanceof ArsHata ? h : new ArsHata('ARS-802'); if (!(h instanceof ArsHata)) console.error(`Giriş tamamlanamadı: ${(h as Error).message}`); canli.yolla({ tur: 'baglanti', id, hata: { kod: e.kod, ayrinti: e.ayrinti } }); }); return { adres: g.adres }; };
   async function baglantiIsi(m: string, id: string, alt: string, i: IncomingMessage, y: ServerResponse): Promise<void> {
-    if (!id && m === 'GET') { const [c, l] = await Promise.all([chatgpt.durum(), servisler.liste()]); return json(y, { chatgpt: c, servisler: l, /** çizimi yapan görünmeyen sayfa yalnız Windows'ta açılır */ cizebilir: process.platform === 'win32' }); } if (m !== 'POST') { y.statusCode = 404; y.end(); return; }
+    if (!id && m === 'GET') { const [c, l] = await Promise.all([chatgpt.durum(), servisler.liste()]); return json(y, { chatgpt: c, servisler: l, /** sayfa klasörü açma adımlarını buna göre yazar */ sistem: a.sistem ?? process.platform }); } if (m !== 'POST') { y.statusCode = 404; y.end(); return; }
     if (id === 'ekle') { const g = await oku(i); return json(y, { id: await servisler.ekle(g.ad, g.adres) }); }
     if (id === 'chatgpt') { if (alt === 'bagla') return json(y, girisiIzle(id, await chatgpt.girisBaslat())); if (alt === 'kes') { await sohbet.dur(); return json(y, { kapandi: await chatgpt.cik() }); } if (alt === 'surum') { await chatgpt.surumSec((await oku(i)).surum); return json(y, {}); } if (alt === 'bilgi') { await chatgpt.bilgiGoruldu(); return json(y, {}); } }
     else if (alt === 'bagla') return json(y, girisiIzle(id, await servisler.bagla(id))); else if (alt === 'kes') { await servisler.kes(id); return json(y, {}); } y.statusCode = 404; y.end();

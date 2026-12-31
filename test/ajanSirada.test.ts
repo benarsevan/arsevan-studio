@@ -1,7 +1,7 @@
 /** Yardımcıya söylenen sıradaki iş: hangi kağıt eksik, hangi klasör, hangi hazır karakter? Belgelerde adı geçen her dosya, komut ve parça gerçekten vardır. */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cizilecekler, hataYaz, isYaz, type IsBaglami, kabukAdi, KARAKTER_SORUSU, karakterSec, metinKorunur, metinleriOku } from '../src/ajan/metin.ts';
+import { cizilecekler, hataYaz, isYaz, type IsBaglami, kabukAdi, KARAKTER_SORUSU, karakterSec, komut, metinKorunur, metinleriOku, sistemSec } from '../src/ajan/metin.ts';
 import { bosDenetim, bosKlasor, CIZIMLER, DENETIM_DOSYASI, type Denetim, type Dosya, ILKLER, KAGITLAR, karakterKlasoru, klasorHali, RESIMLE, siradakiAdim, videoDosyalari } from '../src/ajan/sirada.ts';
 import type { AdimDurumu } from '../src/adim.ts';
 import { ArsHata } from '../src/hatalar.ts';
@@ -66,6 +66,11 @@ describe('sıradaki işin yazısı', () => {
   it('ses parçası inmediyse kişiden önce onay istenir', () => { for (const kim of ['kisi', 'yardimci'] as const) { expect(isYaz(durum('ses', kim), baglam({ inecek: 199 }))).toMatch(/^SIRADAKİ İŞ: [^\n]+\nÖnce kişiye sor: "Sesini yazıya dökmek için 199 MB'lık bir dosya inecek, bir kez iner\. İndireyim mi\?" Cevabını bekle\. Daha önce evet dediyse sorma\./); expect(isYaz(durum('ses', kim), baglam())).not.toContain('İndireyim'); } });
   it('biten videodan sonra aynı karakterle devam komutu verilir', () => { expect(isYaz(durum('video', 'kisi'), baglam({ ad: 'Cem' }))).toContain('yeni --karakter "Cem"'); });
   it('resim aracına verilecek metin her çizim için vardır', () => { const m = metinleriOku(oku('src/ajan/resim-metinleri.md')); for (const ad of [...CIZIMLER, 'mekan.png', 'esya.png', 'yan.png']) expect(m.get(ad)?.metin.length ?? 0, ad).toBeGreaterThan(40); });
+  it("macOS ve Linux'ta komutlar ./studio.sh diye yazılır; sistem bildirilmezse Windows'taki yazılış kalır", () => {
+    expect(komut('sirada')).toBe('.\\studio.cmd sirada'); expect(komut('sirada', 'win32')).toBe('.\\studio.cmd sirada'); expect(komut('sirada', 'darwin')).toBe('./studio.sh sirada');
+    try { for (const sistem of ['darwin', 'linux']) { sistemSec(sistem); const m = (['karakter', 'hikaye', 'ses', 'sahne', 'video'] as const).map((a) => isYaz(durum(a), baglam({ resimle: true }))).join('\n'); expect(m).toContain('Bitince: ./studio.sh sirada'); expect(m).toContain('./studio.sh kareler'); expect(m).not.toContain('studio.cmd'); } } finally { sistemSec(); }
+    expect(isYaz(durum('video'), baglam())).toContain('.\\studio.cmd kareler');
+  });
   it('kendi karakteri sürmeyen videoda önce karakter sorulur', () => { expect(siradakiAdim(proje(), [], null)).toMatchObject({ adim: 'karakter', kimde: 'yardimci' }); expect(isYaz(durum('karakter'), baglam())).toMatch(/Kişiye sor:[^]*taslak-1[^]*taslak-3/); });
 });
 
@@ -73,7 +78,7 @@ describe('belgelerdeki adlar', () => {
   const agents = oku('AGENTS.md'), cizim = oku('CIZIM.md'), yazilar = `${agents}\n${cizim}\n${(['karakter', 'hikaye', 'ses', 'sahne', 'video'] as const).flatMap((a) => [isYaz(durum(a), baglam()), isYaz(durum(a, 'kisi'), baglam())]).join('\n')}`;
   it('geçen her komut studio.mjs dosyasında vardır', () => { const s = oku('studio.mjs'), l = new Set([...yazilar.matchAll(/studio\.cmd ([a-z][a-z-]*)/g)].map((m) => m[1]!)); expect(l.size).toBeGreaterThan(5); for (const k of l) expect(s, k).toMatch(new RegExp(`(^|[\\s{,'"])${k}['"]?\\s*:`, 'm')); });
   it('kişiye aynen söylenen sözlerde yardımcının terimi, komutu ve dosya biçimi geçmez', () => {
-    const l = [...`${yazilar}\n${oku('src/ajan/isci.ts')}\n${oku('studio.mjs')}\n${oku('studio.cmd')}`.matchAll(/(?:söyle|sor)(?:, onay bekleme)?: "([^"\n]+)"/g)].map((m) => m[1]!); expect(l.length).toBeGreaterThan(12); for (const x of l) expect(x).not.toMatch(/kurgu|kadraj|çekim|taslak|senaryo|parça|komut|\.mjs|\.json|studio\.cmd|—/i);
+    const l = [...`${yazilar}\n${oku('src/ajan/isci.ts')}\n${oku('studio.mjs')}\n${oku('studio.cmd')}\n${oku('studio.sh')}`.matchAll(/(?:söyle|sor)(?:, onay bekleme)?: "([^"\n]+)"/g)].map((m) => m[1]!); expect(l.length).toBeGreaterThan(12); for (const x of l) expect(x).not.toMatch(/kurgu|kadraj|çekim|taslak|senaryo|parça|komut|\.mjs|\.json|studio\.(?:cmd|sh)|—/i);
   });
   it('geçen her cizim dosyası vardır, her hazır mekân ve karakter örneği anlatılır', () => {
     for (const m of yazilar.matchAll(/cizim\/[\w/-]+\.(?:mjs|md)/g)) expect(statSync(m[0]).isFile(), m[0]).toBe(true); for (const ad of readdirSync('cizim/ornek')) expect(cizim, ad).toContain(ad.endsWith('.mjs') ? ad : `cizim/ornek/${ad}/karakter.mjs`);

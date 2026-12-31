@@ -51,3 +51,15 @@ it('son işten 2 dakika sonra görünmeyen sayfa kapanır; arada gelen iş süre
     acildi = acilis(); const uc = a.al('3', { komut: 'kontrol' }); expect(await sor()).toBeNull(); expect(acilan).toHaveLength(1); acilan[0]!.exitCode = 0; acilan[0]!.emit('exit'); await acildi; expect(acilan).toHaveLength(2); await yap(sor(), uc); expect(acilan[1]!.kill).not.toHaveBeenCalled();
   } finally { await rm(kok, { recursive: true, force: true }); }
 });
+
+it("iş programın sistemini taşır; görünmeyen tarayıcı yalnız Windows'ta SystemRoot klasöründe açılır; sunucunun yazdığı komut sisteme göredir", async () => {
+  const kok = await mkdtemp(join(tmpdir(), 'arsevan-sayfa-')), isler = join(kok, 'isler'); await mkdir(isler); vi.stubEnv('SystemRoot', 'C:\\Windows'); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  try {
+    for (const [no, [sistem, cwd, sirada]] of ([['darwin', undefined, './studio.sh sirada'], ['linux', undefined, './studio.sh sirada'], ['win32', 'C:\\Windows', '.\\studio.cmd sirada']] as const).entries()) {
+      const acildi = new Promise<void>((r) => { sahte.ac.mockReset().mockImplementation(() => { r(); return Object.assign(new EventEmitter(), { exitCode: null, kill: vi.fn() }); }); }), a = new Ajan(1, isler, null, Date.now, sistem), sonuc = a.al('1', { komut: 'sirada' });
+      await acildi; const is = (await a.iste(new AbortController().signal))!; expect(is.sistem).toBe(sistem); expect(sahte.ac.mock.lastCall![2].cwd).toBe(cwd);
+      // Kişi iş sürerken başka videoya geçer: sunucu "önce sirada" der
+      await vi.advanceTimersByTimeAsync(100); await a.gec(String(no + 1).repeat(16), false); await a.sonuc({ id: is.id, s: { tamam: true, metin: 'oldu' } }); expect((await sonuc).metin).toMatch(/^(Kişi ekranda bu videoya geçti, komut bu videoda çalıştı\.\n)?oldu\n/); expect((await sonuc).metin.endsWith(`Sonraki komutlar o videoda çalışır. Önce: ${sirada}`)).toBe(true);
+    }
+  } finally { vi.unstubAllEnvs(); await rm(kok, { recursive: true, force: true }); }
+});

@@ -44,4 +44,4 @@ Kurallar:
 
 Bu sahneler yalnız cümle cümle kurulan videoda çalışır. Çekim listesi olan videoda onların yerine çizilmiş resim kullanılır.
 
-Bakmak için: `.\studio.cmd kurgu --cumle 3 --sahne cay-bardagi`, sonra `.\studio.cmd kareler --cumle 3`. Hata varsa komut dosyanın adını ve nedenini yazar.
+Bakmak için: `.\studio.cmd kurgu --cumle 3 --sahne cay-bardagi`, sonra `.\studio.cmd kareler --cumle 3`. macOS ve Linux'ta `.\studio.cmd` yerine `./studio.sh` yaz. Hata varsa komut dosyanın adını ve nedenini yazar.

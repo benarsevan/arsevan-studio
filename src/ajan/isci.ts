@@ -36,7 +36,7 @@ import { durusSorunu } from './durus.ts';
 import { durusBak, type KagitSonucu, kagitlariDenetle, kagitVarMi, kuklaKareleri, type PaftaKaresi, resimDenetle } from './kukla.ts';
 import { durusResimleri, sayfaKareleri } from './klasor.ts';
 import { kutudaCiz } from './kutu.ts';
-import { GORUNUS_DOSYASI, hataYaz, type IsBaglami, isYaz, karakterSec, komut as komutYaz, metinKorunur, metinleriOku } from './metin.ts';
+import { GORUNUS_DOSYASI, hataYaz, type IsBaglami, isYaz, karakterSec, komut as komutYaz, metinKorunur, metinleriOku, sistemSec } from './metin.ts';
 import { MALZEME, malzemeDegis, malzemeOku, malzemeYollari, sahneAnlari, sahneOzeti, sahneYaz } from './sahne.ts';
 import { basKes, govdeSablonu, kolSablonu, SABLONLAR } from './sablon.ts';
 import { svgCiz } from './svg.ts';
@@ -418,12 +418,12 @@ async function taslakAc() {
   if (d.proje.id === id && d.proje.guncel === p.guncel) await d.tazele(); else await d.yukle(p);
 }
 /** Komut yarıda kaldıysa ne olduğunu doğru söyler: bir kısmı kaydedildiyse yazar, kaydedilmeyen değişikliği atar. */
-let ilk = ''; const yarida = (h: unknown): string => (d.proje.id && ilk && d.proje.guncel !== ilk ? `${hataYaz(h)}\nBundan önceki değişiklik kaydedildi. Videonun son hâli için: .\\studio.cmd sirada` : hataYaz(h));
+let ilk = ''; const yarida = (h: unknown): string => (d.proje.id && ilk && d.proje.guncel !== ilk ? `${hataYaz(h)}\nBundan önceki değişiklik kaydedildi. Videonun son hâli için: ${komutYaz('sirada')}` : hataYaz(h));
 async function yap(i: AjanIsi) {
-  is = i; bakis = null; ilk = ''; haber('Başladı.'); let s: AjanSonucu | (Sonuc & { tamam: boolean }), atilsin = false, acik = false; const komut = KOMUTLAR[i.komut], video = () => (acik && d.proje.id ? { taslak: d.proje.id } : {});   // sayfada önceki işin videosu durabilir; bu işte açılmadıysa bildirilmez
+  is = i; sistemSec(i.sistem); bakis = null; ilk = ''; haber('Başladı.'); let s: AjanSonucu | (Sonuc & { tamam: boolean }), atilsin = false, acik = false; const komut = KOMUTLAR[i.komut], video = () => (acik && d.proje.id ? { taslak: d.proje.id } : {});   // sayfada önceki işin videosu durabilir; bu işte açılmadıysa bildirilmez
   try { if (!komut) dur(`"${i.komut}" diye bir komut yok. Komutlar: ${Object.keys(KOMUTLAR).filter((x) => x !== 'kutu').join(', ')}.`); if (i.komut !== 'kutu') { await taslakAc(); acik = i.komut !== 'yeni'; } ilk = d.proje.id ? d.proje.guncel : ''; let y = await komut!(); is.hafiza = y.hafiza ?? is.hafiza; if (i.komut === 'ayikla') hatirla('ayikla', { sesler: sesDosyalari() }); if (i.komut === 'ses' && i.ek.length + Number(!!i.s.dosya)) try { const z = await ilerle(); y = { ...y, ...z, metin: `${y.metin}\n${z.metin}` }; } catch (h) { console.error(h); y = { ...y, metin: `${y.metin}\nSes kaydedildi, takılmaları ayıklanamadı: ${hataYaz(h)}` }; }
     // Belgeyi okumayan yardımcı da sıradaki işi buradan görür
-    if (!['ac', 'ciz', 'karakter-ciz'].includes(i.komut) && !y.veri && !y.kapan) y = { ...y, metin: `${y.metin}\n\n${await sonraki().catch((h: unknown) => { console.error(h); return `Bu komutun işi yapıldı, yalnız sıradaki iş okunamadı: ${hataYaz(h)}\nYeniden bak: .\\studio.cmd sirada`; })}`.trim() }; s = { tamam: true, ...video(), ...y, hafiza: is.hafiza }; } catch (h) { console.error(h); atilsin = d.saklanmadi; s = { tamam: false, metin: yarida(h), ...video() }; }
+    if (!['ac', 'ciz', 'karakter-ciz'].includes(i.komut) && !y.veri && !y.kapan) y = { ...y, metin: `${y.metin}\n\n${await sonraki().catch((h: unknown) => { console.error(h); return `Bu komutun işi yapıldı, yalnız sıradaki iş okunamadı: ${hataYaz(h)}\nYeniden bak: ${komutYaz('sirada')}`; })}`.trim() }; s = { tamam: true, ...video(), ...y, hafiza: is.hafiza }; } catch (h) { console.error(h); atilsin = d.saklanmadi; s = { tamam: false, metin: yarida(h), ...video() }; }
   await api.ajan('sonuc', { id: i.id, s }).catch((h: unknown) => api.ajan('sonuc', { id: i.id, s: { tamam: false, metin: yarida(h) } })); if (d.hal === 'hata' || atilsin) location.reload();   // yarım kalan değişiklik sonraki işe taşınmasın
 }
 /** Program kapandıysa sayfa da kapanır. */

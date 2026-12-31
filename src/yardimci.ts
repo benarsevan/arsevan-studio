@@ -8,9 +8,9 @@ export type { ChatgptDurumu, Mesaj, ServisDurumu };
 
 export interface BaglantiHaberi { id: string; hata?: { kod: string; ayrinti: string } }
 class Yardimci extends EventTarget {
-  chatgpt: ChatgptDurumu = { bagli: false, izinsiz: false, eposta: '', surumler: [], surum: '', bilgi: false }; servisler: ServisDurumu[] = []; mesajlar: Mesaj[] = []; calisiyor = false; is = ''; /** yardımcı bu bilgisayarda çizebiliyor mu; Windows dışında girişten önce söylenir */ cizebilir = true;
+  chatgpt: ChatgptDurumu = { bagli: false, izinsiz: false, eposta: '', surumler: [], surum: '', bilgi: false }; servisler: ServisDurumu[] = []; mesajlar: Mesaj[] = []; calisiyor = false; is = ''; /** programın çalıştığı sistem (process.platform); sunucudan gelene kadar Windows sayılır */ sistem = 'win32';
   /** Bağlantıları ve sohbeti sunucudan alır. */
-  async al(): Promise<void> { const [b, s] = await Promise.all([api.baglantilar(), api.sohbet()]); this.chatgpt = b.chatgpt; this.servisler = b.servisler; this.cizebilir = b.cizebilir; this.mesajlar = s.mesajlar; this.calisiyor = s.calisiyor; this.is = s.is; this.duyur(); }
+  async al(): Promise<void> { const [b, s] = await Promise.all([api.baglantilar(), api.sohbet()]); this.chatgpt = b.chatgpt; this.servisler = b.servisler; this.sistem = b.sistem; this.mesajlar = s.mesajlar; this.calisiyor = s.calisiyor; this.is = s.is; this.duyur(); }
   private async sohbetiAl(): Promise<void> { const s = await api.sohbet(); this.mesajlar = s.mesajlar; this.calisiyor = s.calisiyor; this.is = s.is; this.duyur(); }
   geldi(h: SohbetHaberi): void {
     this.calisiyor = h.calisiyor; this.is = h.is; if (h.sifir) { void this.sohbetiAl().catch(() => undefined); return; }

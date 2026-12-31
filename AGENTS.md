@@ -12,7 +12,7 @@ Bu klasördeki program, kişinin kendi sesinden dikey bir çizgi film yapar. Kar
 Sen çizim dosyalarını, senaryoyu ve kurguyu yazar, komut çalıştırırsın. Kamera, zaman, ağız, göz kırpma ve yürüyüş programın işidir.
 
 - Python, npm veya başka program arama ve kurma; her şey `studio.cmd` ile çalışır.
-- Komutları bu klasörde, PowerShell'de, sırayla çalıştır. Türkçe metni komuta değil dosyaya yaz.
+- Komutları bu klasörde, PowerShell'de, sırayla çalıştır. macOS ve Linux'ta kabukta `studio.cmd` yerine `./studio.sh` yaz. Türkçe metni komuta değil dosyaya yaz.
 - `OLMADI:` yazarsa yanındaki cümle ne yapacağını söyler.
 - Program "Aç ve bak" derse o resmi gerçekten aç. Bakmadan devam etme.
 
@@ -26,23 +26,23 @@ Sen çizim dosyalarını, senaryoyu ve kurguyu yazar, komut çalıştırırsın.
 
 ## Komutlar
 
-| Komut | Ne yapar |
+|Komut|Ne yapar|
 |---|---|
-| `sirada` | Neredeyiz, sıradaki iş ne |
-| `yeni` | Yeni video açar. `--eski` eskileri listeler, `--devam 2` birine döner |
-| `yeni --karakter "Cem"` | Kayıtlı karakterle yeni video açar |
-| `karakter-ciz taslak-1 taslak-2 taslak-3` | Taslakları yan yana çizer |
-| `karakter --ad "Cem" --taslak 2` | Seçilen taslaktan karakteri kurar |
-| `karakter-ciz cem` | Karakteri dosyasından yeniden çizer |
-| `ciz dosyalar/mekan.mjs` | Mekânı, eşyaları veya öbür kişileri çizer |
-| `senaryo dosyalar/senaryo.txt` | Konuşma metnini koyar |
-| `ses dosyalar/kayit.m4a` | Ses dosyasını koyar |
-| `ayikla` | Takılmaları ve iki kez söylenenleri keser |
-| `kurgu --dosya dosyalar/kurgu.json` | Kurgu dosyasını koyar. Yalnız `kurgu` sözleri gösterir |
-| `kareler` | Her sözden kare gösterir. `--cekim 5` birine yakından bakar |
-| `video` | Videoyu `videolar` klasörüne koyar |
-| `karakter-klasoru cem` | Karakterin hazır duruşlarını `karakterler` klasörüne koyar |
-| `ac ses` | Kişiye o ekranı gösterir. `karakter`, `yer`, `video` da olur |
+|`sirada`|Neredeyiz, sıradaki iş ne|
+|`yeni`|Yeni video açar. `--eski` eskileri listeler, `--devam 2` birine döner|
+|`yeni --karakter "Cem"`|Kayıtlı karakterle yeni video açar|
+|`karakter-ciz taslak-1 taslak-2 taslak-3`|Taslakları yan yana çizer|
+|`karakter --ad "Cem" --taslak 2`|Seçilen taslaktan karakteri kurar|
+|`karakter-ciz cem`|Karakteri dosyasından yeniden çizer|
+|`ciz dosyalar/mekan.mjs`|Mekânı, eşyaları veya öbür kişileri çizer|
+|`senaryo dosyalar/senaryo.txt`|Konuşma metnini koyar|
+|`ses dosyalar/kayit.m4a`|Ses dosyasını koyar|
+|`ayikla`|Takılmaları ve iki kez söylenenleri keser|
+|`kurgu --dosya dosyalar/kurgu.json`|Kurgu dosyasını koyar. Yalnız `kurgu` sözleri gösterir|
+|`kareler`|Her sözden kare gösterir. `--cekim 5` birine yakından bakar|
+|`video`|Videoyu `videolar` klasörüne koyar|
+|`karakter-klasoru cem`|Karakterin hazır duruşlarını `karakterler` klasörüne koyar|
+|`ac ses`|Kişiye o ekranı gösterir. `karakter`, `yer`, `video` da olur|
 
 `video`, `ses` ve `ayikla` komutlarını en az 10 dakika bekle. Ses gelince `sirada` da uzun sürer. Yarıda kesilirse aynı komutu yeniden yaz. Ses bilgisayarda yazıya dökülür. Kayıttan önce bir kez sor: "Sesini yazıya dökmek için 199 MB'lık bir dosya inecek, bir kez iner. İndireyim mi?" Evet deyince yeniden sorma.
 
