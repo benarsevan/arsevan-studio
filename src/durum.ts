@@ -105,10 +105,10 @@ export class Durum extends EventTarget {
   /** Eskiyen sayfadaki işi yeni bir video olarak saklar; öbür sekmenin kaydına dokunmaz. */
   async kopyaSakla(): Promise<void> {
     try {
-      const p = this.proje, y = await api.yarat(), adlar = new Set<string>(); JSON.stringify(p, (alan, v: unknown) => { if (DOSYA_ALANI.has(alan) && typeof v === 'string' && v) adlar.add(v); return v; }); for (const c of p.cekimler) for (const ad of Object.values(c.agizlar)) adlar.add(ad);
-      // Bellekteki dosya mutlaka yazılır; öbürleri eski videonun klasöründen kopyalanır
-      for (const ad of adlar) { const bellekte = this.bekleyen.get(ad), b = bellekte ?? (await api.dosya(p.id, ad).catch((h: unknown) => { if (h instanceof ArsHata && h.kod === 'ARS-105') throw h; return null; })); if (b) await api.dosyaYaz(y.id, ad, b); }
-      this.kirli = this.emek = false; const { guncel } = await api.kaydet({ ...p, id: y.id, guncel: y.guncel }); p.id = y.id; p.guncel = guncel; this.temel = icerik(p); for (const ad of adlar) this.bekleyen.delete(ad); this.hata = null; this.hal = 'kaydedildi'; adresYaz(y.id); this.haber('kayit'); if (this.kirli) void this.hemenKaydet();
+      const p = this.proje, y = await api.yarat(), adlar = new Set<string>(), dosyalar = () => { const l = p.cekimler.flatMap((c) => Object.values(c.agizlar)); JSON.stringify(p, (alan, v: unknown) => { if (DOSYA_ALANI.has(alan) && typeof v === 'string' && v) l.push(v); return v; }); return l; };
+      // Bellekteki dosya mutlaka yazılır; öbürleri eski videonun klasöründen kopyalanır. Kopyalarken temizlenen ses taslağa yeni dosya koyabilir, o yüzden eksik kalmayana kadar yeniden bakılır
+      const tasi = async () => { for (let ad; (ad = dosyalar().find((x) => !adlar.has(x))) !== undefined; adlar.add(ad)) { const b = this.bekleyen.get(ad) ?? (await api.dosya(p.id, ad).catch((h: unknown) => { if (h instanceof ArsHata && h.kod === 'ARS-105') throw h; return null; })); if (b) await api.dosyaYaz(y.id, ad, b); } };
+      await tasi(); this.kirli = this.emek = false; const { guncel } = await api.kaydet({ ...p, id: y.id, guncel: y.guncel }); await tasi(); p.id = y.id; p.guncel = guncel; this.temel = icerik(p); for (const ad of adlar) this.bekleyen.delete(ad); this.hata = null; this.hal = 'kaydedildi'; adresYaz(y.id); this.haber('kayit'); if (this.kirli) void this.hemenKaydet();
     } catch (h) { this.kirli = this.emek = true; this.dusur(h instanceof ArsHata ? h : new ArsHata('ARS-202')); if (this.hata?.kod === 'ARS-202') this.yeniden(); }
   }
 
@@ -116,7 +116,7 @@ export class Durum extends EventTarget {
   async sesKoy(s: Sahne, pcm: Float32Array, dosyaAdi: string) { const d = this.sakla('ses', 'wav', new Blob([wavYaz(pcm, HZ)])); this.ses.set(d, sesHazirla(pcm)); this.degistir(() => { s.ses = { dosya: d, ad: dosyaAdi, sureMs: Math.round((pcm.length / HZ) * 1000), metin: s.anlati, temiz: false, oteki: null, harita: [], duyulan: [] }; }); await this.hemenKaydet(); }
   /** Diskteki ham kaydı temizler ve temizini seçer. Olmazsa veya kişi beklemezse (dur) ham kayıt olduğu gibi kalır. */
   async sesTemizle(s: Sahne, dur?: AbortSignal) {
-    const { proje: p } = this, x = s.ses; if (!x || x.oteki) return; if (this.bekleyen.has(x.dosya)) throw new ArsHata('ARS-105'); const t = await api.sesTemizle(p.id, x.dosya, dur), ses = sesHazirla(await sesAc(await api.dosya(p.id, t.dosya))); dur?.throwIfAborted(); if (s.ses?.dosya !== x.dosya || this.proje !== p) return;
+    const { proje: p } = this, { id } = p, x = s.ses; if (!x || x.oteki) return; if (this.bekleyen.has(x.dosya)) throw new ArsHata('ARS-105'); const t = await api.sesTemizle(id, x.dosya, dur), ses = sesHazirla(await sesAc(await api.dosya(id, t.dosya))); dur?.throwIfAborted(); if (s.ses?.dosya !== x.dosya || this.proje !== p || p.id !== id) return;
     this.ses.set(t.dosya, ses); this.degistir(() => { s.ses = { ...s.ses!, dosya: t.dosya, sureMs: t.sureMs, temiz: true, oteki: { dosya: x.dosya, sureMs: x.sureMs }, harita: t.harita }; }); await this.hemenKaydet();
   }
   /** Temiz veya ham sesi seçer. Seçilmeyen de diskte durur. */
