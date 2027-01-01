@@ -1,0 +1,50 @@
+# Her PR'da ve main değişince programı derler, birim testlerini üç sistemde koşar.
+name: Testler
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.sistem }}
+    runs-on: ${{ matrix.sistem }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false # biri kalınca öbürleri durmasın, üçünün sonucu da görünsün
+      matrix:
+        sistem: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Windows'ta programın kendi indirdiği FFmpeg kullanılır, kişinin bilgisayarındakiyle aynı sürümdür.
+      - name: FFmpeg'i kur (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          node --input-type=module -e "
+            import { appendFileSync } from 'node:fs';
+            import { ffmpegHazirla, FFMPEG_YOLU } from './acilis/indir.mjs';
+            await ffmpegHazirla(); appendFileSync(process.env.GITHUB_ENV, 'FFMPEG=' + FFMPEG_YOLU + '\n');
+          "
+      - name: FFmpeg'i kur (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: FFmpeg'i kur (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: FFmpeg sürümü
+        shell: bash
+        run: '"${FFMPEG:-ffmpeg}" -version'
+
+      - run: npm ci
+      - run: npm run derle
+      - run: npm test
