@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { kilitle, kilitSor } from '../acilis/kapi.mjs';
-import { HATALAR } from '../src/hatalar.ts';
+import { hataSozu } from '../src/hatalar.ts';
 import { Ajan } from './ajan.ts';
 import { apiKur, ayarOku, dosyaVer } from './api.ts';
 import { Canli } from './canli.ts';
@@ -19,12 +19,12 @@ if (AJANLA) setInterval(() => { if (canli.acik) ajan.son = Date.now(); else if (
 const sunucu = createServer((i, y) => {
   void (async () => {
     basliklar(y); if (!i.url?.startsWith('/api/ajan/')) ajan.son = Date.now(); if (await api(i, y)) return; const yol = new URL(i.url ?? '/', 'http://yerel').pathname; if (i.method !== 'GET' && i.method !== 'HEAD') { y.statusCode = 405; y.end(); return; }
-    if (yol === '/' || yol === '/index.html') { y.setHeader('Content-Type', 'text/html; charset=utf-8'); y.setHeader('Content-Security-Policy', CSP); y.setHeader('Cache-Control', 'no-store'); y.end((await readFile(join(dist, 'index.html'), 'utf8')).replace('%BELIRTEC%', BELIRTEC)); return; }
+    if (yol === '/' || yol === '/index.html') { y.setHeader('Content-Type', 'text/html; charset=utf-8'); y.setHeader('Content-Security-Policy', CSP); y.setHeader('Cache-Control', 'no-store'); y.end((await readFile(join(dist, 'index.html'), 'utf8')).replace('%BELIRTEC%', BELIRTEC).replace('%SISTEM%', process.platform)); return; }
     const m = /^\/((?:assets\/)?[\w-]+(?:\.[\w-]+)*\.(?:js|css|svg|png|jpg|webp|woff2|wav))$/.exec(yol); if (!m) { y.statusCode = 404; y.end(); return; } if (yol.startsWith('/assets/')) y.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); await dosyaVer(i, y, join(dist, m[1]!), TUR[extname(yol)]!);
   })().catch((h: Error) => { console.error('Beklenmeyen hata:', h.message); if (!y.headersSent) { y.statusCode = 500; y.end(); } else y.destroy(); });
 });
 sunucu.requestTimeout = 0;
-sunucu.on('error', (h: NodeJS.ErrnoException) => { const [m, c] = HATALAR['ARS-103']; console.error(h.code === 'EADDRINUSE' ? `ARS-103: ${m} (${ayar.port}) ${c}` : `Sunucu açılamadı: ${h.message}`); process.exit(1); });
+sunucu.on('error', (h: NodeJS.ErrnoException) => { const [m, c] = hataSozu('ARS-103', process.platform); console.error(h.code === 'EADDRINUSE' ? `ARS-103: ${m} (${ayar.port}) ${c}` : `Sunucu açılamadı: ${h.message}`); process.exit(1); });
 sunucu.listen(ayar.port, '127.0.0.1', async () => {
   // Çift tıklanan programın kilidini baslat.mjs tutar. Komutun açtığı kopya kilidi alamazsa klasörde başka program vardır: işi ona bırakır
   if (AJANLA && (await kilitle(() => `http://127.0.0.1:${ayar.port}/`)) !== null && typeof (await kilitSor()) === 'string') { console.log('Bu klasörde program zaten var, ikinci kopya açılmadı.'); process.exit(0); }

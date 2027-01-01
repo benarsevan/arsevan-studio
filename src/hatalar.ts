@@ -54,6 +54,16 @@ export const HATALAR = {
   'ARS-808': ['Yardımcın hâlâ çalışıyor.', 'Bitmesini bekle veya "Durdur"a bas.'],
 } as const satisfies Record<string, readonly [string, string]>;
 export type HataKodu = keyof typeof HATALAR;
+/** macOS ve Linux'ta çift tıklanacak dosya ve siyah pencere yoktur, program npm start ile açılır; orada "ne yapmalı" sözü bunlarla değişir. */
+export const WINDOWS_DISI: Partial<Record<HataKodu, string>> = {
+  'ARS-102': 'FFmpeg’i kur. Sonra terminal penceresini kapat ve programın klasöründe yeniden npm start çalıştır. Hazırladıkların durur.',
+  'ARS-103': 'Bilgisayarı yeniden başlat, sonra programın klasöründe npm start çalıştır.',
+  'ARS-105': 'Bu sayfayı kapatma, yaptıkların burada duruyor. Programın klasöründe yeniden npm start çalıştır. Program açılınca yaptıkların kendiliğinden saklanır.',
+};
+/** Hatanın ekranda görünen iki sözü. sistem: programın çalıştığı sistem (process.platform). */
+export const hataSozu = (kod: HataKodu, sistem: string): readonly [string, string] => { const [ne, cozum] = HATALAR[kod]; return [ne, (sistem !== 'win32' && WINDOWS_DISI[kod]) || cozum]; };
+/** Program kapanınca açık kalan sayfanın sözü. */
+export const kapaliSozu = (sistem: string): string => `Program kapalı. ${sistem === 'win32' ? 'Arsevan-Studio dosyasına çift tıkla' : 'Programın klasöründe npm start çalıştır'}, bu sayfa kendiliğinden devam eder. Yeni bir sekme açılırsa bunu kapat.`;
 
 export class ArsHata extends Error {
   readonly kod: HataKodu; readonly ayrinti: string;

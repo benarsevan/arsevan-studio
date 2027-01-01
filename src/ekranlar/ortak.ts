@@ -1,7 +1,7 @@
-import { hataBildir } from '../api.ts';
+import { hataBildir, SISTEM } from '../api.ts';
 import { dugme, h, katli } from '../dom.ts';
 import type { Durum } from '../durum.ts';
-import { ArsHata, HATALAR } from '../hatalar.ts';
+import { ArsHata, hataSozu } from '../hatalar.ts';
 import { cekimleKurulur } from '../kahramanlar.ts';
 import type { Proje } from '../ortak.ts';
 import type { Oynatici } from '../sahne/oynatici.ts';
@@ -14,7 +14,7 @@ export interface Baglam {
 }
 /** Bir ekranın kâğıda yazılanları. ana: ekrandaki tek ana düğme; beklenirken olmaz. geri: verilmezse önceki ekrana döner, boşsa düğme çıkmaz. sag: başlığın karşısında adım yazısının yerine geçer. */
 export interface Panel { baslik?: string; govde: (Node | string | null | false | undefined)[]; ana?: HTMLElement; yan?: (HTMLElement | false | null)[]; geri?: (() => void) | null; sag?: HTMLElement; /** içerik iki sütun: solda resim, sağda söz */ ikili?: boolean }
-export const hataKutusu = (x: unknown): HTMLElement => { const e = x instanceof ArsHata ? x : new ArsHata('ARS-105'); if (!(x instanceof ArsHata)) console.error(x); if (e.kod !== 'ARS-102') hataBildir(x, e.kod); const [ne, cozum] = HATALAR[e.kod]; return h('div', { sinif: 'uyari hata', role: 'alert', 'data-kod': e.kod }, h('strong', {}, ne), h('p', {}, cozum), katli('Ayrıntı', h('p', {}, `Yardım isterken bu kodu yaz: ${e.kod}`), e.ayrinti && h('p', {}, e.ayrinti))); };
+export const hataKutusu = (x: unknown): HTMLElement => { const e = x instanceof ArsHata ? x : new ArsHata('ARS-105'); if (!(x instanceof ArsHata)) console.error(x); if (e.kod !== 'ARS-102') hataBildir(x, e.kod); const [ne, cozum] = hataSozu(e.kod, SISTEM); return h('div', { sinif: 'uyari hata', role: 'alert', 'data-kod': e.kod }, h('strong', {}, ne), h('p', {}, cozum), katli('Ayrıntı', h('p', {}, `Yardım isterken bu kodu yaz: ${e.kod}`), e.ayrinti && h('p', {}, e.ayrinti))); };
 /** İçeriği değişen yer: hata veya bilgi buraya yazılır, ekran okuyucu duyurur. */
 export function duyuru(): { yer: HTMLElement; yaz: (x: Node | string | null) => void; hata: (x: unknown) => void } { const yer = h('div', { sinif: 'duyuru', 'aria-live': 'polite' }); return { yer, yaz: (x) => { yer.replaceChildren(...(x ? [typeof x === 'string' ? h('p', {}, x) : x] : [])); }, hata: (x) => { yer.replaceChildren(hataKutusu(x)); requestAnimationFrame(() => yer.scrollIntoView({ block: 'nearest' })); } }; }
 /** Video çekim çekim mi kuruluyor? */

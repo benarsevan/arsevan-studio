@@ -1,8 +1,9 @@
 /** Canlı sayfa: komutlar bir şey değiştirince sunucu haber verir, açık sekme kendisi yenilenir. Kişi bir iş yapıyorsa araya girmez, yazdığı kalır. */
 import type { SayfaHaberi } from '../sunucu/canli.ts';
-import { api, SEKME } from './api.ts';
+import { api, SEKME, SISTEM } from './api.ts';
 import { dugme, h } from './dom.ts';
 import type { Durum } from './durum.ts';
+import { kapaliSozu } from './hatalar.ts';
 import type { Proje } from './ortak.ts';
 import type { SohbetHaberi } from '../sunucu/yardimci/tur.ts';
 import type { BaglantiHaberi } from './yardimci.ts';
@@ -58,7 +59,7 @@ export function canliKur(o: CanliSayfa): { /** kişi bu videodan kendisi ayrıld
   /** Program kapandıysa veya bu adrese başka bir program geldiyse kişi ne yapacağını görür. */
   async function kopukSoyle() {
     const baska = await fetch('/api/durum').then((y) => y.json()).then((y: { uygulama?: string }) => y.uygulama !== 'arsevan-studio', (e: unknown) => e instanceof SyntaxError); if (kopuk === undefined) return;
-    o.yaz(h('span', { sinif: 'kopuk' }, baska ? 'Arsevan Studio artık başka bir sekmede açık. Bu sekmeyi kapat, oradan devam et.' : 'Program kapalı. Arsevan-Studio dosyasına çift tıkla, bu sayfa kendiliğinden devam eder. Yeni bir sekme açılırsa bunu kapat.')); kopuk = window.setTimeout(() => void kopukSoyle(), KOPUK);
+    o.yaz(h('span', { sinif: 'kopuk' }, baska ? 'Arsevan Studio artık başka bir sekmede açık. Bu sekmeyi kapat, oradan devam et.' : kapaliSozu(SISTEM))); kopuk = window.setTimeout(() => void kopukSoyle(), KOPUK);
   }
   (function bagla() {
     const e = new EventSource(`/api/canli?sekme=${SEKME}`);
