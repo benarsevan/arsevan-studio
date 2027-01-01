@@ -2,13 +2,18 @@ import { readFileSync } from 'node:fs';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { projeCoz } from '../src/ortak.ts';
 import { wavYaz } from '../src/ses/wav.ts';
 import { kalanSure } from '../src/uretim/kalan.ts';
 import { i420Yaz, isciSayisi, olcuKur, PAKET } from '../src/uretim/kare.ts';
 import { oku } from '../sunucu/ffmpeg.ts';
+import { yerineKoy } from '../sunucu/taslak.ts';
 import { VideoIsleri } from '../sunucu/video.ts';
+
+/** Başka bir programın (virüs tarayıcısı, yedekleme) tuttuğu dosya; kez kadar yazma ve ad değiştirme boşa çıkar. */
+const tutulan = vi.hoisted(() => ({ ad: '', kez: 0 }));
+vi.mock('node:fs/promises', async (asil) => { const m = await asil<typeof import('node:fs/promises')>(), bak = (y: string) => { if (tutulan.kez > 0 && y.endsWith(tutulan.ad)) { tutulan.kez--; throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' }); } }; return { ...m, rename: async (a: string, b: string) => { bak(b); await m.rename(a, b); }, writeFile: async (y: string, v: string | Buffer) => { bak(y); await m.writeFile(y, v); } }; });
 
 const rgba = (en: number, boy: number, renk: (x: number, y: number) => readonly [number, number, number]) => { const k = new Uint8ClampedArray(en * boy * 4); for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) k.set([...renk(x, y), 255], (y * en + x) * 4); return k; };
 describe('sıkıştırılmamış kare', () => {
@@ -35,6 +40,11 @@ describe('ham kareyle video', () => {
   it('seçilen ölçü yalnız o videoya uygulanır; başka ölçünün karesi kabul edilmez', async () => {
     const v = new VideoIsleri(kok), id = await v.baslat(ORNEK, 24, PAKET, 'ham', 1); await v.ses(id, ses); await expect(v.kare(id, 0, paket(1, BUYUK).subarray(1))).rejects.toMatchObject({ kod: 'ARS-501' }); expect(await v.kare(id, 0, paket(PAKET, KUCUK))).toBe(PAKET); expect((await v.bitir(id)).rapor).toMatchObject({ en: 720, boy: 1280, kareler: PAKET });
     for (const olcek of [2, 0, '1', null]) await expect(v.baslat(ORNEK, 24, KARE, 'ham', olcek)).rejects.toMatchObject({ kod: 'ARS-501' });
+  });
+  it.each(['.mp4', 'son.json'])('biten videonun %s dosyasını başka program kısa süre tutarsa video kaybolmaz, program yeniden açılınca da bulunur', async (ad) => {
+    const bekle = vi.fn(async () => undefined), v = new VideoIsleri(kok, Date.now, (a, b) => yerineKoy(a, b, undefined, bekle)), id = await v.baslat(ORNEK, 24, PAKET, 'ham', 1); await v.ses(id, ses); await v.kare(id, 0, paket(PAKET, KUCUK)); Object.assign(tutulan, { ad, kez: 3 });
+    const gunluk = vi.spyOn(console, 'error').mockImplementation(() => undefined), sonuc = await v.bitir(id).catch((h: Error) => h.message), soz = gunluk.mock.calls.length; gunluk.mockRestore(); tutulan.kez = 0;
+    expect({ sonuc, soz }).toMatchObject({ sonuc: { rapor: { gecti: true } }, soz: 0 }); expect(await new VideoIsleri(kok).sonVideo(ORNEK.id)).toMatchObject({ id }); expect(bekle.mock.calls).toEqual([[5], [10], [20]]);
   });
   it('video yarıda durdurulunca FFmpeg hemen kapanır', async () => { const v = new VideoIsleri(kok), id = await v.baslat(ORNEK, 24, KARE, 'ham', 1); await v.ses(id, ses); await v.kare(id, 0, paket(PAKET, KUCUK)); await new Promise((r) => { setTimeout(r, 1000); }); const bas = performance.now(); await v.iptal(id); expect(performance.now() - bas).toBeLessThan(3000); expect(v.mesgul).toBe(false); });
   it('yarım kare, sırası bozuk paket ve fazla kare kabul edilmez', async () => { const v = new VideoIsleri(kok), id = await v.baslat(ORNEK, 24, KARE, 'ham'); await v.ses(id, ses); for (const [sira, b] of [[0, Buffer.alloc(BUYUK.bayt - 1)], [0, Buffer.alloc(0)], [1, paket(1)], [0, paket(KARE + 1)]] as const) await expect(v.kare(id, sira, b)).rejects.toMatchObject({ kod: 'ARS-501' }); await v.iptal(id); expect(await readdir(join(kok, 'gecici'))).toEqual([]); await expect(v.baslat(ORNEK, 24, KARE, 'bmp')).rejects.toMatchObject({ kod: 'ARS-501' }); });
