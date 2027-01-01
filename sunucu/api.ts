@@ -5,7 +5,7 @@ import { stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename, join } from 'node:path';
 import { kimlik, veriYolu } from '../acilis/kapi.mjs';
-import { dosyaGoster } from '../acilis/tarayici.mjs';
+import { dosyaGoster, edgeOnce } from '../acilis/tarayici.mjs';
 import { ArsHata, hataKoduMu, HATALAR } from '../src/hatalar.ts';
 import type { GeminiIsi } from '../src/gemini.ts';
 import { HZ, nesne, SINIR } from '../src/ortak.ts';
@@ -96,7 +96,7 @@ export function apiKur(a: ApiAyari) {
   /** Giriş kişinin tarayıcısında sürer; bitince açık sayfaya haber gider. Adres günlüğe yazılmaz, içinde kişinin e-postası olabilir. */
   const girisiIzle = (id: string, g: { adres: string; bitti: Promise<void> }) => { void g.bitti.then(() => canli.yolla({ tur: 'baglanti', id }), (h: unknown) => { if (h instanceof GirisBirakildi) return; const e = h instanceof ArsHata ? h : new ArsHata('ARS-802'); if (!(h instanceof ArsHata)) console.error(`Giriş tamamlanamadı: ${(h as Error).message}`); canli.yolla({ tur: 'baglanti', id, hata: { kod: e.kod, ayrinti: e.ayrinti } }); }); return { adres: g.adres }; };
   async function baglantiIsi(m: string, id: string, alt: string, i: IncomingMessage, y: ServerResponse): Promise<void> {
-    if (!id && m === 'GET') { const [c, l] = await Promise.all([chatgpt.durum(), servisler.liste()]); return json(y, { chatgpt: c, servisler: l, /** sayfa klasörü açma adımlarını buna göre yazar */ sistem: a.sistem ?? process.platform }); } if (m !== 'POST') { y.statusCode = 404; y.end(); return; }
+    if (!id && m === 'GET') { const [c, l] = await Promise.all([chatgpt.durum(), servisler.liste()]); return json(y, { chatgpt: c, servisler: l, /** sayfa klasörü açma adımlarını buna göre yazar */ sistem: a.sistem ?? process.platform, /** görünmeyen sayfayı açacak tarayıcı kurulu mu; kişi program açıkken kurabilir, her istekte bakılır */ tarayici: edgeOnce().length > 0 }); } if (m !== 'POST') { y.statusCode = 404; y.end(); return; }
     if (id === 'ekle') { const g = await oku(i); return json(y, { id: await servisler.ekle(g.ad, g.adres) }); }
     if (id === 'chatgpt') { if (alt === 'bagla') return json(y, girisiIzle(id, await chatgpt.girisBaslat())); if (alt === 'kes') { await sohbet.dur(); return json(y, { kapandi: await chatgpt.cik() }); } if (alt === 'surum') { await chatgpt.surumSec((await oku(i)).surum); return json(y, {}); } if (alt === 'bilgi') { await chatgpt.bilgiGoruldu(); return json(y, {}); } }
     else if (alt === 'bagla') return json(y, girisiIzle(id, await servisler.bagla(id))); else if (alt === 'kes') { await servisler.kes(id); return json(y, {}); } y.statusCode = 404; y.end();

@@ -95,7 +95,7 @@ Arsevan Studio'da onunla yeni bir video yapmak için yapay zekâya şunu yaz: "K
 
 let sonuc; if (komut === 'karakter-ciz' && (ek.length > 1 || /^(dosyalar[\\/])?taslak-\d/i.test(ek[0]))) {
   const l = []; for (const v of ek) { const klasor = karakterKlasoru(v), { yan, satir } = await kutu('yan', join(klasor, 'karakter.mjs')); l.push(JSON.stringify([basename(klasor), yan, satir])); }
-  sonuc = await calistir('karakter-ciz', { asama: 'secenek' }, l); sonuc.metin += `\n\nSIRADAKİ İŞ: kişi seçsin.\nResmi kişiye göster ve sor: "Karakterleri çizdim. Hangisi olsun, adı ne olsun?" Cevabını bekle. Sonra: ${komutYaz('karakter --ad "Adı" --taslak <sıra>', process.platform)}  (adda ${windows ? '& | % ^' : '\\'} varsa yerine boşluk yaz)`;
+  sonuc = await calistir('karakter-ciz', { asama: 'secenek' }, l); sonuc.metin += `\n\nSIRADAKİ İŞ: kişi seçsin.\nResmi kişiye göster ve sor: "Karakterleri çizdim. Hangisi olsun, adı ne olsun?" Cevabını bekle. Sonra: ${komutYaz('karakter --ad "Adı" --taslak <sıra>', process.platform)}  (adda ${windows ? '& | % ^' : '\\ $ `'} varsa yerine boşluk yaz)`;
 } else if (komut === 'karakter-ciz') sonuc = await karakterKur(karakterKlasoru(ek[0]));
 else if (komut === 'karakter' && s.taslak) { const t = karakterKlasoru(`taslak-${s.taslak}`), y = await calistir(komut, s, []), klasor = join(KLASOR, y.veri.klasor); mkdirSync(klasor, { recursive: true }); copyFileSync(join(t, 'karakter.mjs'), join(klasor, 'karakter.mjs')); yaz(y.metin); sonuc = await karakterKur(klasor, y.veri.ad); }
 else if (komut === 'ciz') {

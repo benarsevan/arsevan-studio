@@ -24,7 +24,7 @@ import { wavYaz } from '../src/ses/wav.ts';
 
 /** Üretimde kayıt diske inene kadar beklenir; testte beklenmez, yoksa süre bilgisayarın yüküne bağlı kalır. */
 vi.mock('node:fs/promises', async (asil) => { const m = await asil<typeof import('node:fs/promises')>(), writeFile = (y: string, v: string | Buffer, o?: object | string) => m.writeFile(y, v, o && typeof o === 'object' ? { ...o, flush: false } : (o as undefined)); return { ...m, writeFile }; });
-const goster = vi.hoisted(() => vi.fn()); vi.mock('../acilis/tarayici.mjs', async (asil) => ({ ...(await asil<object>()), edgeOnce: () => [], dosyaGoster: goster }));
+const goster = vi.hoisted(() => vi.fn()); const kurulu = vi.hoisted(() => ({ l: [] as { ad: string; yol: string }[] })); vi.mock('../acilis/tarayici.mjs', async (asil) => ({ ...(await asil<object>()), edgeOnce: () => kurulu.l, dosyaGoster: goster }));
 
 const ORNEK = JSON.parse(readFileSync('ornek/proje.json', 'utf8')) as Record<string, unknown>;
 let kok: string; beforeEach(async () => { kok = await mkdtemp(join(tmpdir(), 'arsevan-test-')); }); afterEach(async () => { await rm(kok, { recursive: true, force: true }); });
@@ -93,6 +93,7 @@ describe('yerel sunucu sınırı', () => {
   });
   it('yapay zekânın son komutunun anı sayfaya söylenir', async () => { const an = async () => (JSON.parse((await iste('/api/durum')).metin) as { ajanAn: number }).ajanAn; expect(await an()).toBe(0); void ajan.al('1', { komut: 'sirada' }).catch(() => undefined); expect(await an()).toBe(7000); });
   it('sayfaya programın sistemi söylenir; ChatGPT girişi hiçbir sistemde kapatılmaz', async () => { const b = JSON.parse((await iste('/api/baglanti')).metin) as Record<string, unknown>; expect(b).toMatchObject({ chatgpt: { bagli: false, izinsiz: false }, sistem: 'darwin' }); expect(b).not.toHaveProperty('cizebilir'); });
+  it('görünmeyen sayfayı açacak tarayıcı kurulu mu, sayfaya her istekte yeniden söylenir', async () => { const varMi = async () => (JSON.parse((await iste('/api/baglanti')).metin) as { tarayici: unknown }).tarayici; try { expect(await varMi()).toBe(false); kurulu.l = [{ ad: 'Chrome', yol: 'chrome' }]; expect(await varMi()).toBe(true); } finally { kurulu.l = []; } });
   it('tarayıcı yoksa kurulacak tarayıcı sisteme göre söylenir', async () => { for (const [sistem, soz] of [['win32', 'Bilgisayarda Edge veya Chrome bulunamadı. Microsoft Edge kur, sonra komutu yeniden çalıştır.'], ['darwin', 'Bilgisayarda Chrome, Edge veya Chromium bulunamadı. Google Chrome kur, sonra komutu yeniden çalıştır.'], ['linux', 'Bilgisayarda Chrome, Edge veya Chromium bulunamadı. Google Chrome kur, sonra komutu yeniden çalıştır.']] as const) expect(await new Ajan(1, join(kok, 'isler'), null, Date.now, sistem).al('1', { komut: 'sirada' })).toEqual({ tamam: false, metin: soz }); });
   it('videonun yeri yalnız programın kaydından bulunup gösterilir; video yoksa veya istek yabancıysa hiçbir şey açılmaz', async () => {
     const id = 'a'.repeat(10), k = join(kok, 'taslaklar', id, 'videolar'), ad = 'Cem 29 Aralık 02.30.00.mp4', ac = (yol = id, basliklar: Record<string, string> = B) => iste(`/api/taslak/${yol}/klasor`, { metot: 'POST', govde: JSON.stringify({ yol: 'C:/Windows/notepad.exe' }), basliklar }); await mkdir(k, { recursive: true });
