@@ -1,7 +1,8 @@
 import type { ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises';
-import { createServer, request, type Server } from 'node:http';
+import { createServer, type IncomingMessage, request, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,6 +21,7 @@ import { Gemini } from '../sunucu/gemini/istemci.ts';
 import { BELIRTEC } from '../sunucu/guvenlik.ts';
 import { Taslaklar, yerineKoy } from '../sunucu/taslak.ts';
 import { SES_KODU, TERK, videoAdi, VideoIsleri } from '../sunucu/video.ts';
+import { Yazici } from '../sunucu/yazi.ts';
 import { wavYaz } from '../src/ses/wav.ts';
 
 /** Üretimde kayıt diske inene kadar beklenir; testte beklenmez, yoksa süre bilgisayarın yüküne bağlı kalır. */
@@ -60,8 +62,8 @@ describe('video işi', () => {
   it.each([['Yorgun Kedi Şakir', 'Yorgun Kedi Şakir'], ['  a/b:c?*"<>|\\ ', 'abc'], ['', 'Videom'], ['...', 'Videom']])('dosya adı: %j', (ad, bas) => { expect(videoAdi(ad, new Date(2026, 11, 29, 2, 5, 9))).toBe(`${bas} 29 Aralık 02.05.09.mp4`); });
 });
 describe('yerel sunucu sınırı', () => {
-  let s: Server, port: number, ajan: Ajan; const ANAHTAR = 'sahte-anahtar-0123456789abcdef';
-  beforeEach(async () => { let api: ReturnType<typeof apiKur>; s = createServer((i, y) => { void api(i, y); }); await new Promise<void>((r) => { s.listen(0, '127.0.0.1', r); }); port = (s.address() as AddressInfo).port; ajan = new Ajan(1, join(kok, 'isler'), null, () => 7000); api = apiKur({ port, veri: kok, gemini: new Gemini('http://127.0.0.1:1'), ajan, sistem: 'darwin' }); goster.mockReset(); });
+  let s: Server, port: number, ajan: Ajan, /** sunucunun son istekteki işi */ son: Promise<unknown>; const ANAHTAR = 'sahte-anahtar-0123456789abcdef';
+  beforeEach(async () => { let api: ReturnType<typeof apiKur>; s = createServer((i, y) => { son = api(i, y); }); await new Promise<void>((r) => { s.listen(0, '127.0.0.1', r); }); port = (s.address() as AddressInfo).port; ajan = new Ajan(1, join(kok, 'isler'), null, () => 7000); api = apiKur({ port, veri: kok, gemini: new Gemini('http://127.0.0.1:1'), ajan, sistem: 'darwin' }); goster.mockReset(); });
   afterEach(() => new Promise<void>((r) => { s.closeAllConnections(); s.close(() => r()); }));
   const iste = (yol: string, o: { metot?: string; basliklar?: Record<string, string>; govde?: string } = {}) => new Promise<{ durum: number; metin: string }>((tamam, hata) => { const i = request({ host: '127.0.0.1', port, path: yol, method: o.metot ?? 'GET', headers: o.basliklar ?? {} }, (y) => { let m = ''; y.on('data', (d: Buffer) => { m += d; }); y.on('end', () => tamam({ durum: y.statusCode!, metin: m })); }); i.on('error', hata); i.end(o.govde); });
   const B = { 'X-Arsevan-Belirtec': BELIRTEC };
@@ -69,6 +71,14 @@ describe('yerel sunucu sınırı', () => {
     const yaz = vi.spyOn(Taslaklar.prototype, 'yarat').mockRejectedValue(Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' })), c = await iste('/api/taslak', { metot: 'POST', govde: '{}', basliklar: B }); yaz.mockRestore(); expect(c.durum).toBe(507); expect(JSON.parse(c.metin)).toMatchObject({ kod: 'ARS-106' }); expect(HATALAR['ARS-106'].join(' ')).toContain('yer aç');
     expect(diskDoldu(new Error('av_interleaved_write_frame(): No space left on device'))).toBe(true); for (const h of [null, new Error('EACCES'), Object.assign(new Error('x'), { code: 'EBUSY' })]) expect(diskDoldu(h)).toBe(false);
   });
+  /* Günlüğe düşen her söz klasöre sorun raporu bırakır; acilis/izle.mjs 400 ve üstü her cevabı da günlüğe yazar */
+  it.each([['ses veya görüntü gönderirken', 'PUT', '/dosya/ses-2.wav', 'RIFF', 1000], ['taslağı kaydederken', 'PUT', '', '{"konu":', 1000], ['sesin yazıya dökülmesini beklerken', 'POST', '/yazi/ses-1.wav', '', 0]] as const)('sayfa %s giderse bu hata sayılmaz: günlüğe söz düşmez, cevap yazılmaz', async (_, metot, yol, govde, boy) => {
+    const t = new Taslaklar(kok), { id } = await t.yarat(); await t.dosyaYaz(id, 'ses-1.wav', Buffer.from(wavYaz(new Float32Array(10), 48_000)));
+    const dok = vi.spyOn(Yazici.prototype, 'dok').mockImplementation(async (_, sinyal) => { if (!sinyal.aborted) await once(sinyal, 'abort'); throw sinyal.reason; }), gunluk = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const geldi = once(s, 'request') as Promise<[IncomingMessage, ServerResponse]>, sayfa = request({ host: '127.0.0.1', port, path: `/api/taslak/${id}${yol}`, method: metot, headers: { ...B, 'Content-Length': boy } }); sayfa.on('error', () => undefined); sayfa.write(govde); const [, y] = await geldi, cevap = vi.spyOn(y, 'end');
+    sayfa.destroy(); await son; const olan = { gunluk: [...gunluk.mock.calls], cevap: cevap.mock.calls.length }; dok.mockRestore(); gunluk.mockRestore(); expect(olan).toEqual({ gunluk: [], cevap: 0 });
+  });
+  it('sayfa açıkken çıkan beklenmeyen hata günlüğe düşer', async () => { const yaz = vi.spyOn(Taslaklar.prototype, 'yarat').mockRejectedValue(new Error('beklenmedik')), gunluk = vi.spyOn(console, 'error').mockImplementation(() => undefined), c = await iste('/api/taslak', { metot: 'POST', govde: '{}', basliklar: B }), olan = [...gunluk.mock.calls]; yaz.mockRestore(); gunluk.mockRestore(); expect(c.durum).toBe(500); expect(olan).toEqual([['Beklenmeyen hata:', 'beklenmedik']]); });
   it('çizilen taslakların resmi yalnız dosya varken verilir', async () => { const y = vi.spyOn(Adimlar.prototype, 'secenekYolu', 'get').mockReturnValue(join(kok, 'secenek.png')); expect((await iste('/api/adim/secenek')).durum).toBe(404); await writeFile(join(kok, 'secenek.png'), PNG); expect(await iste('/api/adim/secenek')).toMatchObject({ durum: 200 }); y.mockRestore(); });
   it('yabancı Host, yabancı site ve belirteçsiz yazma reddedilir', async () => { expect((await iste('/api/taslak', { basliklar: { Host: 'kotu.site' } })).durum).toBe(403); expect((await iste('/api/taslak', { basliklar: { 'Sec-Fetch-Site': 'cross-site' } })).durum).toBe(403); expect((await iste('/api/taslak', { metot: 'POST', govde: '{}' })).durum).toBe(403); expect((await iste('/api/taslak', { metot: 'POST', govde: '{}', basliklar: { ...B, Origin: 'http://kotu.site' } })).durum).toBe(403); expect((await iste('/api/taslak', { metot: 'POST', govde: '{}', basliklar: B })).durum).toBe(200); });
   /** Yardımcının komutu: işi alır, sonucu verir. Döner: komutun hangi videoda çalıştığı ve cevabı. */

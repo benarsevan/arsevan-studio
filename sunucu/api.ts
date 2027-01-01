@@ -115,7 +115,8 @@ export function apiKur(a: ApiAyari) {
   /** Döner: istek /api altındaysa true. */
   return async (i: IncomingMessage, y: ServerResponse): Promise<boolean> => {
     let u: URL; try { hostDenetle(i, a.port); u = new URL(i.url ?? '/', 'http://yerel'); if (!u.pathname.startsWith('/api/')) return false; istekDenetle(i); await yonlendir(i, y, u); } catch (h) {
-      if (y.headersSent) { y.destroy(); return true; } const e = h instanceof ArsHata ? h : diskDoldu(h) ? new ArsHata('ARS-106') : null; if (!e) console.error('Beklenmeyen hata:', (h as Error).message);
+      if (y.headersSent || y.destroyed) { y.destroy(); return true; }   // destroyed: sayfa isteği bıraktı ("Durdur", kapanan sekme). Cevabı bekleyen yok; hata sayılırsa sorun raporu doğar
+      const e = h instanceof ArsHata ? h : diskDoldu(h) ? new ArsHata('ARS-106') : null; if (!e) console.error('Beklenmeyen hata:', (h as Error).message);
       y.statusCode = !e ? 500 : e.kod === 'ARS-104' ? 403 : e.kod === 'ARS-203' ? 413 : e.kod === 'ARS-201' ? 404 : e.kod === 'ARS-106' ? 507 : 400; if (y.statusCode === 413) y.setHeader('Connection', 'close'); json(y, e ? { kod: e.kod, ayrinti: e.ayrinti } : { kod: 'ARS-104', ayrinti: HATALAR['ARS-104'][1] });
     } return true;
   };
