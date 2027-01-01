@@ -110,6 +110,10 @@ describe('yerel sunucu sınırı', () => {
     expect(JSON.parse((await ac()).metin)).toMatchObject({ kod: 'ARS-201' }); await writeFile(join(k, ad), 'x'); await writeFile(join(k, 'son.json'), JSON.stringify({ id: 'v1', ad, iz: 'z', rapor: {} })); expect((await ac(id, {})).durum).toBe(403); expect((await ac(id, { ...B, Origin: 'http://kotu.site' })).durum).toBe(403); expect((await ac('..%2Fx')).durum).toBe(404); expect(goster).not.toHaveBeenCalled();
     expect((await ac()).durum).toBe(200); expect(goster).toHaveBeenCalledExactlyOnceWith(join(k, ad));
   });
+  it('uzun adın kesildiği yere emoji denk gelse de video indirilir', async () => {
+    const id = 'a'.repeat(10), k = join(kok, 'taslaklar', id, 'videolar'), bas = `${'Uzay Kaptanı '.repeat(3)}😀`, ad = videoAdi(`${bas} Cem`, new Date(2026, 11, 29)); await mkdir(k, { recursive: true }); await writeFile(join(k, ad), 'x'); await writeFile(join(k, 'son.json'), JSON.stringify({ id: 'v1', ad, iz: 'z', rapor: {} }));
+    expect(JSON.parse((await iste(`/api/taslak/${id}/video`)).metin)).toMatchObject({ video: { id: 'v1' } }); expect(await iste('/api/video/v1/dosya?indir')).toEqual({ durum: 200, metin: 'x' }); expect(ad).toBe(`${bas} 29 Aralık 00.00.00.mp4`);
+  });
   it('kodlanmış yol dışarı çıkamaz', async () => { const { id } = JSON.parse((await iste('/api/taslak', { metot: 'POST', govde: '{}', basliklar: B })).metin) as { id: string }; for (const ad of ['..%2F..%2Fx.wav', '..%5Cproje.json', 'proje.json']) expect((await iste(`/api/taslak/${id}/dosya/${ad}`)).durum).toBe(400); });
   it('büyük gövde kabul edilmez', async () => { const { id } = JSON.parse((await iste('/api/taslak', { metot: 'POST', govde: '{}', basliklar: B })).metin) as { id: string }, y = await iste(`/api/taslak/${id}`, { metot: 'PUT', govde: `{"a":"${'x'.repeat(1_100_000)}"}`, basliklar: B }).catch(() => ({ durum: 413, metin: '' })); expect(y.durum).toBe(413); });
   it('anahtar yanıta, loga ve diske yazılmaz; onaysız istek gitmez', async () => {

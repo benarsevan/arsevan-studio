@@ -28,8 +28,8 @@ const RENK = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc',
 export const SES_KODU = ['-af', 'aresample=osf=s16:dither_method=triangular', '-c:a', 'aac', '-aac_coder', 'fast', '-b:a', '192k', '-ar', '48000'];
 /** Taslağın son videosu. iz: videonun yapıldığı andaki içerik; içerik değişince video eski sayılır. */
 export interface SonVideo { id: string; ad: string; rapor: Rapor; iz: string }
-/** Dosya adı kahramanın adını taşır. Windows'un kabul etmediği işaretler atılır, Türkçe harfler kalır. */
-export function videoAdi(ad: string, an: Date): string { const iki = (n: number) => String(n).padStart(2, '0'), temiz = [...ad.normalize('NFC')].filter((x) => x >= ' ' && !'\\/:*?"<>|'.includes(x)).join('').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 40).trim(); return `${temiz || 'Videom'} ${an.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${iki(an.getHours())}.${iki(an.getMinutes())}.${iki(an.getSeconds())}.mp4`; }
+/** Dosya adı kahramanın adını taşır. Windows'un kabul etmediği işaretler atılır, Türkçe harfler kalır. Uzun ad harf harf kesilir; yarım kalan emojiyle video indirilemez. */
+export function videoAdi(ad: string, an: Date): string { const iki = (n: number) => String(n).padStart(2, '0'), izinli = [...ad.normalize('NFC')].filter((x) => x >= ' ' && !'\\/:*?"<>|'.includes(x)).join('').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, ''), temiz = [...izinli].slice(0, 40).join('').trim(); return `${temiz || 'Videom'} ${an.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${iki(an.getHours())}.${iki(an.getMinutes())}.${iki(an.getSeconds())}.mp4`; }
 interface Is { id: string; taslak: string; iz: string; /** son karenin geldiği an */ son: number; klasor: string; cikti: string; fps: Fps; olcu: Olcu; tur: KareTuru; kareler: number; gelen: number; /** son paketin FFmpeg'e yazılması */ yazim: Promise<unknown>; kod: ReturnType<typeof ffmpeg> | null; durum: 'bekliyor' | 'suruyor' | 'bitiyor' | 'bitti' | 'iptal'; neden: 'ARS-502' | 'ARS-505' | 'ARS-506'; gozcu: NodeJS.Timeout | undefined }
 
 export class VideoIsleri {
