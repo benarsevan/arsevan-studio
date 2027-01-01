@@ -8,9 +8,11 @@ const imza = async (b: Blob, l: number[]) => { const h = new Uint8Array(await b.
 /** WebP: RIFF ile başlar, 8. bayttan sonra WEBP yazar. Sohbetten sağ tıkla kaydedilen resim çoğu zaman böyledir. */
 const webpMi = async (b: Blob) => (await imza(b, [0x52, 0x49, 0x46, 0x46])) && imza(b.slice(8), [0x57, 0x45, 0x42, 0x50]);
 async function ac(b: Blob, tur: string, enCok: number): Promise<AcikPng> {
-  if (b.size > SINIR.png) throw new ArsHata('ARS-203'); let r: ImageBitmap; try { r = await createImageBitmap(new Blob([b], { type: tur })); } catch { throw new ArsHata('ARS-404'); }
+  if (b.size > SINIR.png) throw new ArsHata('ARS-203'); if (tur === 'image/png' && !(await pngTam(b))) throw new ArsHata('ARS-404'); let r: ImageBitmap; try { r = await createImageBitmap(new Blob([b], { type: tur })); } catch { throw new ArsHata('ARS-404'); }
   if (Math.min(r.width, r.height) < 16 || Math.max(r.width, r.height) > enCok) throw new ArsHata('ARS-405', `Bu resim ${r.width}x${r.height}.`); return { resim: r, en: r.width, boy: r.height };
 }
+/** PNG sonuna kadar inmiş mi? Chrome yarım dosyayı açmaz, Firefox açar ve kalan yeri boş bırakır; kişi bozuk resmi fark etmez. */
+async function pngTam(b: Blob): Promise<boolean> { const v = new DataView(await b.arrayBuffer()); for (let i = PNG.length; i + 12 <= v.byteLength; i += 12 + v.getUint32(i)) if (v.getUint32(i + 4) === 0x49454e44) return true; return false; }
 /** Saydam parça çizimi: yalnız PNG olur. */
 export async function pngAc(b: Blob): Promise<AcikPng> { if (!(await imza(b, PNG))) throw new ArsHata('ARS-404'); return ac(b, 'image/png', 4096); }
 export interface HazirResim { blob: Blob; en: number; boy: number; /** arkası silindiyse silinmeden önceki hâli */ asil: Blob | null; /** arkası yok: silindi veya resim zaten saydamdı */ silik: boolean; /** videoda kötü duracaksa nedeni */ sorun: ReturnType<typeof resimSorunu> }

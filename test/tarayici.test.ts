@@ -21,6 +21,10 @@ it("görünmeyen sayfa için macOS ve Linux'ta kurulu tarayıcıların hepsi sı
   const gor = (platform: string, kurulu: string[]) => edgeOnce({ platform, env: { PATH }, ev: () => EV, varMi: (y) => kurulu.includes(y) }), chrome = mac('/Applications', 'Google Chrome'), chromium = mac(join(EV, 'Applications'), 'Chromium');
   expect(gor('darwin', [chromium, chrome])).toEqual([{ ad: 'Chrome', yol: chrome }, { ad: 'Chromium', yol: chromium }]); expect(gor('linux', [komut('chromium'), komut('microsoft-edge')])).toEqual([{ ad: 'Edge', yol: komut('microsoft-edge') }, { ad: 'Chromium', yol: komut('chromium') }]); expect(gor('darwin', [])).toEqual([]); expect(gor('linux', [])).toEqual([]);
 });
+it("Firefox ve Zen yalnız macOS ve Linux'ta, Chrome, Edge ve Chromium'un hiçbiri yoksa kullanılır", () => {
+  const gor = (platform: string, kurulu: string[]) => edgeOnce({ platform, env: { PATH }, ev: () => EV, varMi: (y) => kurulu.includes(y) }), ff = mac('/Applications', 'Firefox').replace(/Firefox$/, 'firefox');
+  expect(gor('linux', [komut('firefox'), komut('chromium')])).toEqual([{ ad: 'Chromium', yol: komut('chromium') }]); expect(gor('linux', [komut('zen-browser'), komut('firefox')])).toEqual([{ ad: 'Firefox', yol: komut('firefox'), firefox: true }]); expect(gor('linux', [komut('zen-browser')])).toEqual([{ ad: 'Zen', yol: komut('zen-browser'), firefox: true }]); expect(gor('darwin', [ff])).toEqual([{ ad: 'Firefox', yol: ff, firefox: true }]);
+});
 /** Süreç soran ve kapatan işlevler dışarıdan verilir, gerçek bir sürece dokunulmaz. acik: program hâlâ çalışıyor. */
 const PROFIL = join('/veri', 'isci'), SATIR = `chromium --user-data-dir=${PROFIL} --headless=new`;
 const kalan = (platform: string, satir: string, o: { tarayici?: number; program?: number; acik?: boolean } = {}) => { const sorulan: [string, string[]][] = [], kapanan: number[] = [], kapandi = kalaniKapat(o.tarayici ?? 4168, o.program ?? 77, PROFIL, { platform, calistir: (k, a) => { sorulan.push([k, a]); return { stdout: satir }; }, oldur: (no, sinyal) => { if (sinyal !== 0) kapanan.push(no); else if (!o.acik) throw Object.assign(new Error('süreç yok'), { code: 'ESRCH' }); } }); return { kapandi, sorulan, kapanan }; };
@@ -28,6 +32,7 @@ it("macOS ve Linux: kalan tarayıcı PowerShell'siz, ps ile tanınır; yalnız p
   for (const platform of ['darwin', 'linux']) {
     expect(kalan(platform, SATIR)).toEqual({ kapandi: true, sorulan: [['ps', ['-ww', '-o', 'command=', '-p', '4168']]], kapanan: [4168] }); expect(kalan(platform, SATIR, { acik: true })).toEqual({ kapandi: false, sorulan: [], kapanan: [] });
     for (const satir of ['', SATIR.replace(PROFIL, join('/baska', 'isci')), SATIR.replace(PROFIL, `${PROFIL}-abc123`), SATIR.toUpperCase()]) expect(kalan(platform, satir)).toMatchObject({ kapandi: false, kapanan: [] }); expect(kalan(platform, `chromium --user-data-dir=${PROFIL}\n`).kapanan).toEqual([4168]);
+    const f = `/usr/lib/firefox/firefox --no-remote --profile ${PROFIL} --headless http://127.0.0.1:5280/`; expect(kalan(platform, f).kapanan).toEqual([4168]); expect(kalan(platform, f.replace(PROFIL, `${PROFIL}-abc123`)).kapanan).toEqual([]);
     for (const [tarayici, program] of [[1, 77], [0, 77], [-4168, 77], [1.5, 77], [4168, 1], [4168, 0], [4168, -77]]) expect(kalan(platform, SATIR, { tarayici, program })).toEqual({ kapandi: false, sorulan: [], kapanan: [] });
   }
 });

@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 
-const sahte = vi.hoisted(() => ({ yerler: { videolar: '', calisma: '', sahneler: '', dosyalar: '' }, oku: vi.fn(), ac: vi.fn(), kalan: vi.fn(() => true) }));
+const sahte = vi.hoisted(() => ({ yerler: { videolar: '', calisma: '', sahneler: '', dosyalar: '' }, oku: vi.fn(), ac: vi.fn(), kalan: vi.fn(() => true), tarayicilar: [{ ad: 'Edge', yol: 'edge' }, { ad: 'Chrome', yol: 'chrome' }] as { ad: string; yol: string; firefox?: boolean }[] }));
 vi.mock('node:child_process', async (asil) => ({ ...(await asil<typeof import('node:child_process')>()), spawn: sahte.ac }));
-vi.mock('../acilis/tarayici.mjs', () => ({ edgeOnce: () => [{ ad: 'Edge', yol: 'edge' }, { ad: 'Chrome', yol: 'chrome' }], sayfaAc: () => true, kalaniKapat: sahte.kalan }));
+vi.mock('../acilis/tarayici.mjs', () => ({ edgeOnce: () => sahte.tarayicilar, sayfaAc: () => true, kalaniKapat: sahte.kalan }));
 vi.mock('../sunucu/klasor.ts', async (asil) => ({ ...(await asil<object>()), YERLER: sahte.yerler, dosyaListesi: async () => [] }));
 vi.mock('../sunucu/ffmpeg.ts', async (asil) => ({ ...(await asil<object>()), oku: sahte.oku }));
 const { Ajan } = await import('../sunucu/ajan.ts');
@@ -29,6 +29,15 @@ it('profil başka süreçteyse kalan tarayıcı kapatılır, sayfa ayrı profill
     await acildi; expect(sahte.kalan).toHaveBeenCalledExactlyOnceWith(4168, 77, ana); expect(profiller).toHaveLength(2); expect(profiller[0]).toBe(ana); expect(profiller[1]).toMatch(/isci-[0-9a-f]{6}$/);
     const is = (await a.iste(new AbortController().signal))!; await a.sonuc({ id: is.id, s: { tamam: true, metin: 'yeni video' } }); expect(await sonuc).toMatchObject({ tamam: true, metin: 'yeni video' });
   } finally { hata.mockRestore(); await rm(kok, { recursive: true, force: true }); }
+});
+
+it('Firefox kendi seçenekleri ve ayar dosyasıyla açılır; profili doluysa ayrı profille açılır', async () => {
+  const kok = await mkdtemp(join(tmpdir(), 'arsevan-sayfa-')), isler = join(kok, 'isler'), ana = join(kok, 'isci'), acilan: string[][] = [], hata = vi.spyOn(console, 'error').mockImplementation(() => undefined), once = sahte.tarayicilar; await mkdir(isler); sahte.tarayicilar = [{ ad: 'Firefox', yol: 'firefox', firefox: true }];
+  try {
+    const acildi = new Promise<void>((r) => { sahte.ac.mockReset().mockImplementation((_yol: string, args: string[]) => { acilan.push(args); if (acilan.length > 1) r(); return Object.assign(new EventEmitter(), { pid: 5, exitCode: acilan.length > 1 ? null : 0, kill: vi.fn() }); }); }), a = new Ajan(1, isler), sonuc = a.al('1', { komut: 'sirada' }); await acildi;
+    expect(acilan[0]).toEqual(['--no-remote', '--profile', ana, '--headless', 'http://127.0.0.1:1/?isci=1']); expect(acilan).toHaveLength(2); expect(acilan[1]![2]).toMatch(/isci-[0-9a-f]{6}$/); for (const x of acilan) expect(await readFile(join(x[2]!, 'user.js'), 'utf8')).toContain('user_pref("media.autoplay.default", 0);');
+    const is = (await a.iste(new AbortController().signal))!; await a.sonuc({ id: is.id, s: { tamam: true, metin: 'oldu' } }); expect((await sonuc).metin).toBe('oldu');
+  } finally { sahte.tarayicilar = once; hata.mockRestore(); await rm(kok, { recursive: true, force: true }); }
 });
 
 it('video çıktıysa kontrol kareleri çıkmasa da "olmadı" denmez; klasöre konamayan video için ne yapılacağı yazar', async () => {
