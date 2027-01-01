@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cubuk, dur, ekran, gunluk, KOK, PARCALAR } from './ekran.mjs';
+import { acilisSozleri } from './sozler.mjs';
 
 /** Sürüm, boyut ve SHA-256 birlikte değişir. Özetler nodejs.org/dist/<sürüm>/SHASUMS256.txt ve gyan.dev/ffmpeg/builds sayfalarındandır. Node.js açılışta inmez: araclar/paketle.mjs onu ZIP'e koyar, npmHazirla da kaynak kod için kullanır. Sürümü iki .cmd dosyasındakiyle aynı olmalıdır. */
 export const NODE = { ad: 'node', surum: '24.24.0', boyut: 37_858_374, ozet: '97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc', adres: 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip' };
@@ -18,7 +19,7 @@ const SYS = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
 // curl ve tar'a klasörün içinden, göreli yol verilir. Klasör adındaki Türkçe harf böylece bozulmaz.
 const inen = (p) => `parcalar/indirme/${p.ad}-${p.surum}.${p.uzanti ?? 'zip'}`, boyut = (p, kok = KOK) => statSync(join(kok, inen(p)), { throwIfNoEntry: false })?.size ?? 0;
 const saglam = async (p, kok) => { if (boyut(p, kok) !== p.boyut) return false; const h = createHash('sha256'); for await (const b of createReadStream(join(kok, inen(p)))) h.update(b); return h.digest('hex') === p.ozet; };
-const yerYok = () => dur('Bilgisayarında yeterli boş yer yok.', 'En az 1 GB yer aç, sonra Arsevan-Studio dosyasına yeniden çift tıkla.'), bosYer = (kok) => { const s = statfsSync(kok); return s.bavail * s.bsize; };
+const yerYok = () => dur('Bilgisayarında yeterli boş yer yok.', acilisSozleri().yerAc), bosYer = (kok) => { const s = statfsSync(kok); return s.bavail * s.bsize; };
 export async function yerVarMi(gereken) { if (bosYer(KOK) < gereken) await yerYok(); }
 
 /** Dosyayı indirir. Yarım kalan dosya kaldığı yerden sürer, bozuk dosya silinip baştan iner. Ekrana yazmaz. Döner: tamam, internet, bozuk, yer veya durdu. */

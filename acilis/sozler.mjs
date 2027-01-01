@@ -8,6 +8,9 @@ export const acilisSozleri = (platform = process.platform) => (platform === 'win
   kapatabilirsin: 'Bu siyah pencereyi kapatabilirsin, program açık kalır.',
   hazirlaniyor: "Arsevan Studio'yu zaten açtın, öbür siyah pencerede hazırlanıyor.",
   acikBirak: 'Bu siyah pencereyi kapatırsan program da kapanır. İstersen küçült.',
+  internetYok: 'Bağlantını kontrol et, sonra Arsevan-Studio dosyasını yeniden aç.',
+  sayfaYok: 'Arsevan-Studio dosyasını yeniden aç.',
+  yerAc: 'En az 1 GB yer aç, sonra Arsevan-Studio dosyasına yeniden çift tıkla.',
 } : {
   yenidenAc: 'Yeniden açmak için bu klasörde npm start çalıştır.',
   baskaKopya: 'Onun terminal penceresini kapat, sonra bu klasörde yeniden npm start çalıştır.',
@@ -17,4 +20,7 @@ export const acilisSozleri = (platform = process.platform) => (platform === 'win
   kapatabilirsin: 'Bu terminal penceresini kapatabilirsin, program açık kalır.',
   hazirlaniyor: "Arsevan Studio'yu zaten açtın, öbür terminal penceresinde hazırlanıyor.",
   acikBirak: 'Bu terminal penceresini kapatırsan program da kapanır. İstersen küçült.',
+  internetYok: 'Bağlantını kontrol et, sonra bu klasörde yeniden npm start çalıştır.',
+  sayfaYok: 'Bu klasörde yeniden npm start çalıştır.',
+  yerAc: 'En az 1 GB yer aç, sonra bu klasörde yeniden npm start çalıştır.',
 });

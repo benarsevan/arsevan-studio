@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { dur, ekran, gunluk, KAYNAK_SOZU, KOK, PARCALAR } from './ekran.mjs';
+import { acilisSozleri } from './sozler.mjs';
 
 const KAYNAK = ['src', 'public', 'ornek', 'kahramanlar', 'index.html', 'vite.config.ts', 'package-lock.json'];
 /** Kaynak dosyaların özeti. Biri değişince sayfa yeniden derlenir. */
@@ -26,7 +27,7 @@ export async function sayfaHazirla(sistem) {
     ekran('İlk açılış hazırlanıyor, bu yalnız bir kez olur. Bu pencere açık kalsın.', '', ...KAYNAK_SOZU);
     // --use-system-ca: internet trafiğini denetleyen virüs programlarının sertifikası Windows'ta kayıtlıdır, Node.js onu ancak böyle görür.
     const tamam = await calistir(args, { NODE_OPTIONS: '--use-system-ca' });
-    if (!tamam) await dur('İnternete ulaşılamadı veya hazırlık yarıda kaldı.', 'Bağlantını kontrol et, sonra Arsevan-Studio dosyasını yeniden aç.'); writeFileSync(kurulum, kilit); rmSync(onbellek, { recursive: true, force: true });
+    if (!tamam) await dur('İnternete ulaşılamadı veya hazırlık yarıda kaldı.', acilisSozleri().internetYok); writeFileSync(kurulum, kilit); rmSync(onbellek, { recursive: true, force: true });
   }
-  ekran('Sayfa hazırlanıyor.'); if (!(await calistir([join(KOK, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--logLevel', 'warn']))) await dur('Sayfa hazırlanamadı.', 'Arsevan-Studio dosyasını yeniden aç.'); writeFileSync(izDosyasi, iz);
+  ekran('Sayfa hazırlanıyor.'); if (!(await calistir([join(KOK, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--logLevel', 'warn']))) await dur('Sayfa hazırlanamadı.', acilisSozleri().sayfaYok); writeFileSync(izDosyasi, iz);
 }
