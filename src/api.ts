@@ -20,6 +20,8 @@ export type { KarakterOzeti, Rapor, SonVideo, TaslakOzeti, YaziDurumu };
 /** Bu sekmenin adı. Sunucu, eski kalan sekmenin yeni kaydın üstüne yazmasını bununla önler. */
 export const SEKME = crypto.randomUUID();
 
+/** Programın çalıştığı sistem (process.platform). Sayfayla birlikte gelir, program kapanınca da bilinir. */
+export const SISTEM = document.querySelector<HTMLMetaElement>('meta[name=sistem]')?.content ?? 'win32';
 let belirtec = document.querySelector<HTMLMetaElement>('meta[name=belirtec]')?.content ?? '';
 /** Program yeniden açıldıysa belirteç değişir; sayfa yenilenmeden yenisi alınır, yazılanlar kaybolmaz. */
 async function belirtecYenile(): Promise<boolean> { const m = /name="belirtec" content="([0-9a-f]+)"/.exec(await fetch('/').then((y) => y.text(), () => ''))?.[1]; if (!m || m === belirtec) return false; belirtec = m; return true; }

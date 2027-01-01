@@ -1,0 +1,1 @@
+export function acilisSozleri(platform?: string): { yenidenAc: string; baskaKopya: string; baskaKopyaBekle: string; eskiBekle: string; eskiyiKapat: string[]; kapatabilirsin: string; hazirlaniyor: string; acikBirak: string };

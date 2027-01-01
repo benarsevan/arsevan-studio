@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { KOK } from '../acilis/ekran.mjs';
 import { acikOlan, hazirOlsun, kilitle, kilitSor, kimlik, veriYolu } from '../acilis/kapi.mjs';
+import { acilisSozleri } from '../acilis/sozler.mjs';
 import { apiKur } from '../sunucu/api.ts';
 
 const BU = 'C:/Deneme/yeni', OTEKI = 'C:/Deneme/eski', VERI = 'C:/Deneme/kayit'; let acik: Server[] = []; afterEach(async () => { for (const s of acik) { s.closeAllConnections(); await new Promise((r) => { s.close(r); }); } acik = []; });
@@ -38,13 +39,13 @@ it.skipIf(process.platform !== 'win32')('klasör kilidi tektir: alan hazırlanı
 });
 it('başka klasördeki kopya açıkken çift tıklanan program açılmaz, ne yapılacağını yazar', async () => {
   const p = await ac(biz), c = spawn(process.execPath, ['baslat.mjs'], { env: { ...process.env, ARSEVAN_SISTEM: '1', ARSEVAN_TARAYICI: '0', ARSEVAN_PORT: String(p) }, timeout: 4000 }); let yazi = ''; c.stdout.on('data', (b) => { yazi += String(b); }); const kod = await new Promise((r) => { c.on('close', r); });
-  expect(yazi).toContain("Arsevan Studio'nun başka klasördeki bir kopyası açık."); expect(yazi).toContain('Onun siyah penceresini kapat, sonra buradaki Arsevan-Studio dosyasına yeniden çift tıkla.'); expect(yazi).not.toContain('Birazdan tarayıcında'); expect(kod).toBe(43);
+  expect(yazi).toContain("Arsevan Studio'nun başka klasördeki bir kopyası açık."); expect(yazi).toContain(acilisSozleri().baskaKopya); expect(yazi).not.toContain('Birazdan tarayıcında'); expect(kod).toBe(43);
 });
 /** Bu iki test baslat.mjs'i aynı klasörde başlatır; klasör kilidini aynı anda istemesinler diye aynı dosyada, sırayla koşarlar. Klasöre yeni sürüm konup eskisi açık kaldıysa kişi ne yapacağını görür, yeni sekme açılmaz. */
 it.skipIf(!existsSync('dist/index.html'))('aynı klasörde eski sürüm açıkken çift tıklanan program eskisini kapattırır', async () => {
   const sorulan: string[] = [], s = createServer((i, y) => { sorulan.push(i.url ?? ''); y.end(JSON.stringify({ uygulama: 'arsevan-studio', klasor: kimlik('.'), kayit: kimlik('C:/Deneme/kayit') })); }), port = await dinle(s);
   try {
     const c = spawn(process.execPath, ['baslat.mjs'], { env: { ...process.env, ARSEVAN_SISTEM: '1', ARSEVAN_TARAYICI: '0', ARSEVAN_VERI: 'C:/Deneme/kayit', ARSEVAN_PORT: String(port) }, timeout: 4000 }); let yazi = ''; c.stdout.on('data', (b) => { yazi += String(b); }); const kod = await new Promise((r) => { c.on('close', r); });
-    expect(yazi).toContain('eskisi hâlâ açık.'); expect(yazi).toContain('Önce eski siyah pencereyi ve tarayıcıdaki sayfasını kapat.'); expect(kod).toBe(43); expect(sorulan).not.toContain('/api/canli/acik');
+    expect(yazi).toContain('eskisi hâlâ açık.'); for (const x of acilisSozleri().eskiyiKapat) expect(yazi).toContain(x); expect(kod).toBe(43); expect(sorulan).not.toContain('/api/canli/acik');
   } finally { s.closeAllConnections(); await new Promise((r) => { s.close(r); }); }
 });

@@ -56,3 +56,11 @@ Ekrandaki mesajın altındaki "Ayrıntı" bölümünde bir kod yazar. Kodu bu sa
 | ARS-806 | Bu servise bağlanılamadı. | Biraz sonra yeniden dene. Kendin eklediysen adresini kontrol et. |
 | ARS-807 | Servisin girişi kapanmış. | Yukarıdaki Bağlantılar’a gir, servisi yeniden bağla. |
 | ARS-808 | Yardımcın hâlâ çalışıyor. | Bitmesini bekle veya "Durdur"a bas. |
+
+## macOS ve Linux
+
+Program orada `npm start` ile açılır, bu yüzden üç hatada yapılacak iş değişir:
+
+- **ARS-102:** FFmpeg’i kur. Sonra terminal penceresini kapat ve programın klasöründe yeniden npm start çalıştır. Hazırladıkların durur.
+- **ARS-103:** Bilgisayarı yeniden başlat, sonra programın klasöründe npm start çalıştır.
+- **ARS-105:** Bu sayfayı kapatma, yaptıkların burada duruyor. Programın klasöründe yeniden npm start çalıştır. Program açılınca yaptıkların kendiliğinden saklanır.
