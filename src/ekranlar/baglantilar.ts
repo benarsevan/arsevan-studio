@@ -11,7 +11,7 @@ import type { Sayfa } from './ust.ts';
 export const KULLANIM = 'https://chatgpt.com/settings/usage', DEVAM = 'ChatGPT ile devam et';
 /** ne: videoya ne katar. gerek: hangi hesap yeter. 30.12.2026'da servislerin kendi sayfalarına bakıldı. */
 const SOZ: Record<string, { ne: string; gerek: string }> = {
-  suno: { ne: 'Müzik yapar.', gerek: 'Ücretsiz hesap yeter.' }, elevenlabs: { ne: 'Ses efekti ve müzik yapar.', gerek: 'Hesap gerekir.' }, higgsfield: { ne: 'Arka plan ve eşya çizer.', gerek: 'Ücretli üyelik gerekir.' },
+  suno: { ne: 'Müzik yapar.', gerek: 'Denemesi ücretsiz. Para kazanacaksan ücretli plan gerekir.' }, elevenlabs: { ne: 'Ses efekti ve müzik yapar.', gerek: 'Hesap gerekir.' }, higgsfield: { ne: 'Arka plan ve eşya çizer.', gerek: 'Ücretli üyelik gerekir.' },
 };
 export const disBaglanti = (yazi: string, adres: string, sinif = 'sade') => baglanti(yazi, adres, sinif, { target: '_blank', rel: 'noopener noreferrer' });
 /** ChatGPT düğmesi: simgesi ve OpenAI'nin istediği söz. */
