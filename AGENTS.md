@@ -44,7 +44,7 @@ Sen çizim dosyalarını, senaryoyu ve kurguyu yazar, komut çalıştırırsın.
 |`karakter-klasoru cem`|Karakterin hazır duruşlarını `karakterler` klasörüne koyar|
 |`ac ses`|Kişiye o ekranı gösterir. `karakter`, `yer`, `video` da olur|
 
-`video`, `ses` ve `ayikla` komutlarını en az 10 dakika bekle. Ses gelince `sirada` da uzun sürer. Yarıda kesilirse aynı komutu yeniden yaz. Ses bilgisayarda yazıya dökülür. Kayıttan önce bir kez sor: "Sesini yazıya dökmek için 199 MB'lık bir dosya inecek, bir kez iner. İndireyim mi?" Evet deyince yeniden sorma.
+`video`, `ses` ve `ayikla` komutlarını en az 10 dakika bekle. Ses gelince `sirada` da uzun sürer. Yarıda kesilirse aynı komutu yeniden yaz. Ses bilgisayarda yazıya dökülür. Program bir dosya indirmeyi sordurursa kişiye bir kez sor, evet deyince yeniden sorma.
 
 ## Karakter
 

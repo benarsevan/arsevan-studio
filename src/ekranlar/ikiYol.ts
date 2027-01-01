@@ -7,7 +7,7 @@ import burada from './resim/burada.webp?url';
 import cizilmis from './resim/cizilmis.webp?url';
 import { bagliMi, ilkMesaj, yaptirPenceresi } from './yaptir.ts';
 import { type BaglantiHaberi, haberHatasi, yardimci } from '../yardimci.ts';
-import { chatgptDugmesi } from './baglantilar.ts';
+import { chatgptDugmesi, tarayiciUyarisi } from './baglantilar.ts';
 import { duyuru } from './ortak.ts';
 import { pencere } from './pencere.ts';
 
@@ -38,9 +38,10 @@ export const ikiYolMu = (b: Baglam): boolean => donuldu || (b.ilkGelis() && !ken
 /** Birinci yol. ChatGPT bağlıysa sohbet açılır, değilse önce giriş penceresi gelir. Bilgisayardaki yapay zekâ uygulamasını kullanan kişinin yolu altta durur. */
 export function yapayZekamYapsin(b: Baglam, karakteriVar: boolean): void {
   istendi = true; if (yardimci.chatgpt.bagli) { b.sohbet(); return; }
-  const bilgi = duyuru(); let birak = (): void => undefined; pencere(YAPSIN, (kapat) => {
-    const geldi = () => { if (yardimci.chatgpt.bagli) { kapat(); b.sohbet(); } }; const olay = (e: Event) => { const { id, hata } = (e as CustomEvent<BaglantiHaberi>).detail; if (id !== 'chatgpt') return; if (hata) bilgi.hata(haberHatasi(hata)); else geldi(); }; yardimci.addEventListener('baglanti', olay); birak = () => yardimci.removeEventListener('baglanti', olay);
-    return [h('div', { sinif: 'kat yapsinGovde' }, h('p', { sinif: 'buyuk' }, 'ChatGPT hesabınla gir, videonu burada konuşarak yapalım.'), h('p', {}, 'Karakterini ve sahnelerini yardımcın çizer, metnini yazar. Sesini sen kaydedersin. Kendi ChatGPT planın kullanılır.'), chatgptDugmesi(bilgi), bilgi.yer, dugme('Bilgisayarımdaki uygulamayla yapacağım', () => { kapat(); disarida(b, karakteriVar); }, 'sade'))];
+  const bilgi = duyuru(), uyari = tarayiciUyarisi(), uyar = (): void => { tarayiciUyarisi(uyari); }; let birak = (): void => undefined; pencere(YAPSIN, (kapat) => {
+    const geldi = () => { if (yardimci.chatgpt.bagli) { kapat(); b.sohbet(); } }; const olay = (e: Event) => { const { id, hata } = (e as CustomEvent<BaglantiHaberi>).detail; if (id !== 'chatgpt') return; if (hata) bilgi.hata(haberHatasi(hata)); else geldi(); }; yardimci.addEventListener('baglanti', olay); yardimci.addEventListener('degisti', uyar); birak = () => { yardimci.removeEventListener('baglanti', olay); yardimci.removeEventListener('degisti', uyar); };
+    yardimci.al().catch(() => undefined);   // kişi arada tarayıcı kurduysa uyarı kalkar
+    return [h('div', { sinif: 'kat yapsinGovde' }, h('p', { sinif: 'buyuk' }, 'ChatGPT hesabınla gir, videonu burada konuşarak yapalım.'), h('p', {}, 'Karakterini ve sahnelerini yardımcın çizer, metnini yazar. Sesini sen kaydedersin. Kendi ChatGPT planın kullanılır.'), uyari, chatgptDugmesi(bilgi), bilgi.yer, dugme('Bilgisayarımdaki uygulamayla yapacağım', () => { kapat(); disarida(b, karakteriVar); }, 'sade'))];
   }, () => birak());
 }
 /** Klasörü ChatGPT'nin uygulamasında veya başka bir ajanla açma yolu. */
