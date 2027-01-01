@@ -21,3 +21,9 @@ test('diske yazılamayan taslak kişi bir şey yapmadan yeniden yazılır; uyar�
     for (let i = 0; i < 3; i++) await vi.advanceTimersByTimeAsync(3000); expect(taslaklar).toEqual(['yazdığım']); expect(d.hal).toBe('kaydedildi'); expect(d.riskli).toBe(false); expect(haller).toEqual(['bekliyor', 'ARS-202', 'kaydedildi']);
   } finally { vi.useRealTimers(); }
 });
+test('Ses temizlenirken ayrı video olarak saklanan taslak temiz sesi de yanına alır', async () => {
+  const d = new Durum(), p = d.proje; p.id = 'eski'; const s = p.sahneler[0]!, ses = (dosya: string) => ({ dosya, ad: 'kayit.wav', sureMs: 1000, metin: '', temiz: false, oteki: null, harita: [], duyulan: [] }); s.ses = ses('ses-1.wav'); yazilan.length = 0;
+  // Ham ses kopyalanırken temizleme biter, sonra taslak yazılırken bir ses daha değişir
+  const asil = fetch, araya = (dosya: string) => d.degistir(() => { s.ses = { ...ses(dosya), temiz: true, oteki: { dosya: 'ses-1.wav', sureMs: 1000 } }; }); let kayitli = ''; vi.stubGlobal('fetch', async (yol: string, i: RequestInit) => { if (i.method === 'PUT' && yol.endsWith('/ses-1.wav')) araya('temiz-1.wav'); if (i.method === 'PUT' && !yol.includes('/dosya/')) { kayitli = JSON.parse(String(i.body)).sahneler[0].ses.dosya; if (kayitli === 'temiz-1.wav') araya('temiz-2.wav'); } return asil(yol, i); });
+  try { await d.kopyaSakla(); await vi.waitFor(() => expect(kayitli).toBe('temiz-2.wav')); expect(yazilan.sort()).toEqual(['ses-1.wav', 'temiz-1.wav', 'temiz-2.wav']); } finally { vi.stubGlobal('fetch', asil); }
+});
