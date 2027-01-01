@@ -15,9 +15,9 @@ const EN_COK_KAYMA = HZ / 2000;
 /** Duraklar konuşmanın bu kadar altına iner (dB). Tam sessizlik yapay durur. */
 const DURAK_HEDEF = 58, DURAK_EN = 16;
 
-/** Sesi süzgeçlerden geçirir ve çıkanı aynı çağrıda ölçer. */
+/** Sesi süzgeçlerden geçirir ve çıkanı aynı çağrıda ölçer. framelog=verbose kare satırlarını gizler; quiet FFmpeg 5.1'de yoktur, süzgeç açılmaz. */
 export async function suzOlc(x: Float32Array, suzgec: string, sinyal?: AbortSignal): Promise<Yukseklik & { ses: Float32Array }> {
-  const { ses, yazi } = await ffmpegSes(x, `${suzgec},ebur128=peak=true:framelog=quiet`, sinyal), o = yazi.slice(yazi.lastIndexOf('Summary:')), sayi = (d: RegExp) => Number(d.exec(o)?.[1] ?? NaN); return { ses, lufs: sayi(/I:\s+(-?[\d.]+) LUFS/), tepe: sayi(/Peak:\s+(-?[\d.]+) dBFS/), lra: sayi(/LRA:\s+(-?[\d.]+) LU/) };
+  const { ses, yazi } = await ffmpegSes(x, `${suzgec},ebur128=peak=true:framelog=verbose`, sinyal), o = yazi.slice(yazi.lastIndexOf('Summary:')), sayi = (d: RegExp) => Number(d.exec(o)?.[1] ?? NaN); return { ses, lufs: sayi(/I:\s+(-?[\d.]+) LUFS/), tepe: sayi(/Peak:\s+(-?[\d.]+) dBFS/), lra: sayi(/LRA:\s+(-?[\d.]+) LU/) };
 }
 export interface Temiz { ses: Float32Array; harita: HaritaParcasi[]; suzgecler: string[] }
 /** Kayıt temizlenemiyorsa hata verir; çağıran ham sesle devam eder. */
