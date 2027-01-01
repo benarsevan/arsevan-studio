@@ -126,7 +126,7 @@ Sunucu yabancı adresten gelen isteği ve sayfanın belirtecini taşımayan yazm
 Program macOS ve Linux'ta yalnız kaynak koddan açılır. Önce şunlar kurulu olmalı:
 
 - Node.js 22.18 veya yenisi
-- FFmpeg. `ffmpeg` ve `ffprobe` ikisi de `PATH` içindeki aynı klasörde olmalı, yoksa program `ARS-102` hatasını verir
+- FFmpeg 5.1 veya yenisi. `ffmpeg` ve `ffprobe` ikisi de `PATH` içindeki aynı klasörde olmalı, yoksa program `ARS-102` hatasını verir
 - Chrome, Edge veya Chromium. Hiçbiri yoksa sayfa varsayılan tarayıcıda açılır
 
 Kaynak kodun klasöründe `npm start` yaz. İlk açılış paketleri kurar ve sayfayı derler, bu yüzden bir kez internet gerekir.
