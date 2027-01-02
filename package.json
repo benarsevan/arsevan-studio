@@ -14,6 +14,7 @@
     "derle": "tsc --noEmit && vite build",
     "paketle": "node araclar/paketle.mjs",
     "paket-dene": "node araclar/paket-dene.mjs",
+    "magaza": "node araclar/magaza.mjs",
     "sunucu": "node sunucu/ana.ts",
     "test": "vitest run",
     "test:ekran": "node test/ekran/ekran.mjs"

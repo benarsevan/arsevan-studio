@@ -86,6 +86,7 @@ src/ekranlar/sohbet.ts → sunucu/yardimci/sohbet.ts ──→ ChatGPT (sunucu/b
 | `npm run derle` | Tipleri denetler ve sayfayı derler |
 | `npm run paketle` | Dağıtılacak `cikti/Arsevan-Studio.zip` dosyasını üretir |
 | `npm run paket-dene` | Üretilen ZIP'i yeni bir klasörde açar, sahte mikrofonla video yapar ve GEÇTİ veya KALDI yazar. `-- --tam` eklenirse FFmpeg gerçekten iner. `-- --guncelle` eklenirse program önce kendini sahte bir yeni sürüme günceller, videoyu o sürüm yapar |
+| `npm run magaza` | Microsoft Store'a yüklenecek `cikti/Arsevan-Studio.msix` dosyasını üretir. Windows SDK ister |
 | `npm start` | Programı bilgisayardaki Node.js ile açar |
 | `npm test` | Birim testlerini koşar |
 | `npm run test:ekran` | Derlenmiş programı Chrome veya Edge'de baştan sona dener ve MP4 üretir |
@@ -120,6 +121,14 @@ Windows'ta kaynak kodu indirdiysen de `Arsevan-Studio.cmd` dosyasına çift tık
 | `kahramanlar` | Hazır kahramanlar, her biri kendi klasöründe. Yenisini eklemenin biçimini kaynak koddaki `kahramanlar/README.md` anlatır |
 
 Sunucu yabancı adresten gelen isteği ve sayfanın belirtecini taşımayan yazmayı reddeder. Gemini adresi `generativelanguage.googleapis.com` olarak sabittir. Anahtar yalnız sunucunun belleğinde durur.
+
+## Microsoft Store paketi
+
+`Store paketi → ArsevanStudio.exe → kişinin ArsevanStudio klasörü → Arsevan-Studio.cmd`
+
+Windows, Store paketinin içine dosya yazdırmaz. Bu yüzden `magaza/Ac.cs` programı `%USERPROFILE%\ArsevanStudio` klasörüne kurar ve oradan açar. Klasörün içi ZIP'tekiyle aynıdır, yapay zekâ `studio.cmd` dosyasını orada çalıştırır. Yeni sürüm gelince program dosyaları yenilenir. `dosyalar`, `karakterler`, `videolar` ve kişinin sahneleri değişmez.
+
+`magaza/kimlik.json` paketin adını ve yayıncısını tutar. Store'a yüklerken oraya Partner Center'ın verdiği değerler yazılır. Paket imzasız üretilir, Store imzalar. Ekranda ZIP veya çift tıklama geçen yeni bir cümle yazarsan karşılığını `araclar/magazaIci.mjs` dosyasına ekle, yoksa paket üretilmez.
 
 ## macOS ve Linux
 
