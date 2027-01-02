@@ -53,7 +53,7 @@ studio.cmd → studio.mjs ── istek dosyası ──→ sunucu/ajan.ts ──�
 ```
 
 - Komut işi dosyayla bırakır, ağ kullanmaz. Bu yüzden ağı kapalı ve yalnız bu klasöre yazabilen bir ajan da çalışır. Açık program yoksa komut kendisi açar. Açamazsa kişiden `Arsevan-Studio` dosyasına çift tıklamasını ister. macOS ve Linux'ta komut `studio.sh` ile çalışır, program açılamazsa kişiden `npm start` yazması istenir.
-- Görünmeyen sayfa Windows'un Edge'ini konuk kipinde açar, Edge yoksa Chrome'u kullanır. macOS ve Linux'ta sırayla Chrome, Edge ve Chromium denenir. Çizim, kurgu ve video ekrandakiyle aynı koddan geçer.
+- Görünmeyen sayfa Windows'un Edge'ini konuk kipinde açar, Edge yoksa Chrome'u kullanır. macOS ve Linux'ta sırayla Chrome, Edge ve Chromium denenir, hiçbiri yoksa Firefox veya (Linux'ta) Zen kullanılır. Çizim, kurgu ve video ekrandakiyle aynı koddan geçer.
 - Komutlar programın taslaklarını kullanır. Kişinin tarayıcısındaki açık sekme, komutun yaptığı değişikliği hemen gösterir.
 - Sunucu, komutta verilen dosyayı yalnız bu klasörün içinden okur. Kontrol resmini `calisma`, videoyu `videolar` klasörüne yazar.
 - Özel sahneler `sahneler` klasöründedir, biçimi `sahneler/OKU.md` dosyasında yazar. `sunucu/sahne.ts` saat, rastgele sayı ve sayfa nesnelerini kullanan dosyayı nedenini söyleyerek geri çevirir. Bu denetim hatayı önler, kötü niyetli kodu durdurmaz.
@@ -89,7 +89,7 @@ src/ekranlar/sohbet.ts → sunucu/yardimci/sohbet.ts ──→ ChatGPT (sunucu/b
 | `npm run magaza` | Microsoft Store'a yüklenecek `cikti/Arsevan-Studio.msix` dosyasını üretir. Windows SDK ister |
 | `npm start` | Programı bilgisayardaki Node.js ile açar |
 | `npm test` | Birim testlerini koşar |
-| `npm run test:ekran` | Derlenmiş programı Chrome veya Edge'de baştan sona dener ve MP4 üretir |
+| `npm run test:ekran` | Derlenmiş programı Chrome veya Edge'de baştan sona dener ve MP4 üretir. `ARSEVAN_EKRAN=firefox` verilirse Firefox'ta dener, önce bir kez `npx playwright-core install firefox` gerekir |
 
 | Değişken | İş |
 |---|---|
@@ -151,7 +151,7 @@ Programı daha önce macOS veya Linux'ta kaynak koddan açtıysan eski kayıtlar
 
 Tarayıcı sırayla Chrome, Edge ve Chromium olarak aranır. Windows'taki gibi varsayılan tarayıcıya öncelik verilmez.
 
-Yapay zekâya yaptırma yolu, programın içindeki ChatGPT sohbetiyle veya klasörü kendi yapay zekâ uygulamasında açarak kullanılır. Klasörde komutlar `./studio.sh sirada` diye yazılır; dosya çalıştırılamıyorsa `sh studio.sh sirada` da olur. Görünmeyen sayfa için Chrome, Edge veya Chromium kurulu olmalı.
+Yapay zekâya yaptırma yolu, programın içindeki ChatGPT sohbetiyle veya klasörü kendi yapay zekâ uygulamasında açarak kullanılır. Klasörde komutlar `./studio.sh sirada` diye yazılır; dosya çalıştırılamıyorsa `sh studio.sh sirada` da olur. Görünmeyen sayfa için Chrome, Edge, Chromium veya Firefox kurulu olmalı.
 
 Windows dışında henüz çalışmayanlar:
 

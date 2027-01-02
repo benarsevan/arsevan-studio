@@ -40,6 +40,9 @@ export const DUZENLE = 'Cümle cümle düzenle';
 const sahneCizdir = (p: Proje) => !p.cekimler.some((x) => x.resim) && dugme('Sahneleri yapay zekâma çizdir', () => sahnePenceresi(p.karakter.ad.trim()), 'sade ozelNot');
 const sahnePenceresi = (ad: string) => yaptirPenceresi({ baslik: 'Sahneleri yapay zekâma çizdir', mesaj: () => `Bu klasördeki AGENTS.md dosyasını oku. ${ad ? `"${ad}" adlı son` : 'Son'} videoma dön, hikâyeme özel sahneler çiz ve videoyu yeniden yap.` });
 const KARE_EN = 144, KARE_BOY = 256;
+/** Büyük kareyi küçük kareye çizer. Yarı yarıya küçültülür: Firefox tek adımda çok küçültünce pikselleri atlar, çizgiler kırık görünür. */
+const ARALAR = [2, 4].map((n) => { const t = document.createElement('canvas'); t.width = EN / n; t.height = BOY / n; return t; });
+function kucult(c: CanvasRenderingContext2D, buyuk: HTMLCanvasElement): void { let r = buyuk; for (const t of ARALAR) { const a = t.getContext('2d')!; a.imageSmoothingQuality = 'high'; a.drawImage(r, 0, 0, t.width, t.height); r = t; } c.imageSmoothingQuality = 'high'; c.drawImage(r, 0, 0, KARE_EN, KARE_BOY); }
 const KAMERA_ADI: Record<Kamera, string> = { yaklas: 'Yaklaşır', uzaklas: 'Uzaklaşır', yukari: 'Yukarı kayar', asagi: 'Aşağı kayar', sabit: 'Durur', atla: 'Birden yaklaşır' };
 const soyun = (x: string) => x.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''), ayniSoz = (a: string, b: string) => soyun(a).toLocaleLowerCase('tr') === soyun(b).toLocaleLowerCase('tr');
 /** Penceredeki çekim satırları. Program uzun bir çekimi iki kadraja bölebilir; ayarı aynı olduğu için tek satırdır. Sözü olmayan çekimin satırı yoktur. */
@@ -62,7 +65,7 @@ export async function kurguPenceresi(b: Baglam): Promise<void> {
   const sahneler = () => d.film().map((x) => x.sahne), cumleler = (): FilmCumlesi[] => film?.kurgu?.cumleler ?? [], cekimler = (): PlanliCekim[] => cekimSatirlari(film?.cekim?.cekimler ?? []), cekimli = cekimliVideo(d.proje);
   /** Penceredeki satırlar. kes: görüntünün değiştiği an, goster: karede görünen an (geçiş bitmiş, altyazı ve poz gelmiştir). */
   const birimler = (): { kes: number; sonMs: number; goster: number }[] => { const an = (bas: number, son: number) => bas + Math.min(900, (son - bas) * 0.6); return cekimli ? cekimler().map((x) => ({ kes: x.bas, sonMs: x.sozBit, goster: ilkCizim(x, Math.min(x.son - 60, Math.max(an(x.sozler[0]?.bas ?? x.bas, x.sozBit), x.pozAni + 300))) })) : cumleler().map((c) => ({ kes: c.kes, sonMs: c.sonMs, goster: an(c.basMs, c.sonMs) })); };
-  const cek = (i: number, ms: number, k = kareler[i]) => { const f = cizilen; if (!f || !d.oyuncu || !k) return; filmCiz(bc, cizer, f, Math.min(f.kareler - 1, Math.max(0, Math.round((ms * f.fps) / 1000))), d.proje, d.oyuncu); k.dataset.ms = String(Math.round(ms)); const c = k.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.drawImage(buyuk, 0, 0, KARE_EN, KARE_BOY); };
+  const cek = (i: number, ms: number, k = kareler[i]) => { const f = cizilen; if (!f || !d.oyuncu || !k) return; filmCiz(bc, cizer, f, Math.min(f.kareler - 1, Math.max(0, Math.round((ms * f.fps) / 1000))), d.proje, d.oyuncu); k.dataset.ms = String(Math.round(ms)); kucult(k.getContext('2d')!, buyuk); };
   const sonu = (i: number) => { const l = birimler(); return l[i + 1]?.kes ?? l[i]!.sonMs + 200; };
   /** Bütün kareler sırayla çizilir; pencere bu sırada donmaz. */
   const cizdir = () => { const no = ++sira; let i = 0; const adim = () => { if (kapandi || no !== sira) return; const c = birimler()[i]; if (!c) return; const x = cekimli && ikinciler[i]?.isConnected && cekimler()[i]; if (x) cek(i, ikinciAni(x) + 50, ikinciler[i]); cek(i++, c.goster); requestAnimationFrame(adim); }; requestAnimationFrame(adim); };
