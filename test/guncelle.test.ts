@@ -34,5 +34,5 @@ it.runIf(process.platform === 'win32')('doğru paket iner ve hazırlanır; çal�
 });
 it.runIf(process.platform === 'win32').each([
   ['özeti tutmayan ZIP', { ozet: OZET }, 'ARS-901'], ['içinde değişmiş dosya olan paket', { boz: (p: string) => writeFileSync(join(p, 'AGENTS.md'), 'başka') }, 'ARS-903'], ['dosyası eksik paket', { boz: (p: string) => rmSync(join(p, 'program/parcalar'), { recursive: true }) }, 'ARS-903'],
-  ['klasörün dışını gösteren liste', { boz: (p: string) => { const y = join(p, 'program/icerik.json'), j = JSON.parse(readFileSync(y, 'utf8')); j.dosyalar['../../baslat.mjs'] = OZET; writeFileSync(y, JSON.stringify(j)); } }, 'ARS-903'],
+  ['klasörün dışını gösteren liste', { boz: (p: string) => { const y = join(p, 'program/icerik.json'), j = JSON.parse(readFileSync(y, 'utf8')); j.dosyalar['../../../baslat.mjs'] = createHash('sha256').update('eski').digest('hex'); writeFileSync(y, JSON.stringify(j)); } }, 'ARS-903'],
 ] as const)('%s kurulmaz', async (_, o, hata) => { const g = kurulu(o); expect(await bitsin(g)).toMatchObject({ hal: 'bos', hata }); expect(() => g.kur()).toThrow('ARS-903'); expect(readFileSync(join(kok, 'program/baslat.mjs'), 'utf8')).toBe('eski'); });

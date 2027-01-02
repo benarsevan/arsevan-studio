@@ -2,7 +2,7 @@
  * Çalışan dosyalara dokunmaz; onları program kapanınca acilis/kur.mjs değiştirir. */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type IndirmeSonucu, type Parca, parcaIndir } from '../acilis/indir.mjs';
 import { ArsHata, type HataKodu } from '../src/hatalar.ts';
@@ -35,10 +35,10 @@ export class Guncelleme {
     const paket = join(yer, 'paket'), zip = `${p.ad}-${p.surum}.zip`; rmSync(yer, { recursive: true, force: true }); mkdirSync(paket, { recursive: true });
     const kod = await new Promise<number>((r) => { const t = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', `../../indirme/${zip}`], { cwd: paket, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); t.stderr.on('data', (b: Buffer) => console.error(b.toString())); t.on('error', () => r(-1)); t.on('close', (k) => r(k ?? -1)); }); if (kod !== 0) return 'acilmadi';
     const yeni = join(paket, 'program', 'icerik.json'), { surum, node, dosyalar } = icerikOku(yeni), sorun = surum !== p.surum ? `sürüm ${surum}` : !existsSync(join(paket, 'program', 'parcalar', `node-${node}`, 'node.exe')) ? 'Node.js yok' : Object.entries(dosyalar).find(([y, o]) => !duzYol(y) || !existsSync(join(paket, y)) || ozet(join(paket, y)) !== o)?.[0]; if (sorun) throw new Error(`inen pakette sorun var: ${sorun}`);
-    copyFileSync(yeni, join(yer, 'yeni.json')); copyFileSync(join(kok, 'icerik.json'), join(yer, 'eski.json')); rmSync(join(kok, 'parcalar', 'indirme', zip), { force: true }); return 'tamam';
+    for (const [kaynak, ad] of [[yeni, 'yeni.json'], [join(kok, 'icerik.json'), 'eski.json']] as const) writeFileSync(join(yer, ad), readFileSync(kaynak), { flush: true }); rmSync(join(kok, 'parcalar', 'indirme', zip), { force: true }); return 'tamam';
   }
   /** Kurulumu başlatan dosyayı yerine koyar. Bundan sonra program kapanmalıdır: dosyaları o açılışta kur.mjs değiştirir. */
   kur(): void {
-    if (this.hal !== 'hazir') throw new ArsHata('ARS-903'); const kur = join(this.yer, 'kur.mjs'); writeFileSync(`${kur}.yarim`, readFileSync(join(this.yer, 'paket', 'program', 'acilis', 'kur.mjs'))); renameSync(`${kur}.yarim`, kur);
+    if (this.hal !== 'hazir') throw new ArsHata('ARS-903'); const kur = join(this.yer, 'kur.mjs'); writeFileSync(`${kur}.yarim`, readFileSync(join(this.yer, 'paket', 'program', 'acilis', 'kur.mjs')), { flush: true }); renameSync(`${kur}.yarim`, kur);
   }
 }

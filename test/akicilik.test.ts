@@ -16,12 +16,13 @@ function atlama(poz: (ms: number) => Poz, son: number): { en: number; ms: number
   for (let ms = 40; ms <= son; ms += 40) { const simdi = al(ms); if (simdi.yon === once.yon && fark(once.n, simdi.n) > 0.02) { let a = ms - 40, b = ms, x = once, y = simdi; while (b - a > 0.25) { const o = (a + b) / 2, m = al(o); if (fark(x.n, m.n) > fark(m.n, y.n)) { b = o; y = m; } else { a = o; x = m; } } const f = fark(x.n, y.n); if (f > en) { en = f; yer = a; } } once = simdi; }
   return { en, ms: yer };
 }
-const SINIR = 0.012, ciftler = EYLEMLER.flatMap((a) => EYLEMLER.map((b) => [a, b] as const)), rolu = (a: (typeof EYLEMLER)[number], b: (typeof EYLEMLER)[number], elde: readonly [boolean, boolean]): Rol => [{ ms: 0, eylem: a, elde: elde[0], ...(a === 'yuru' && { x: 60 }) }, { ms: 1200, eylem: b, elde: elde[1], ...(b === 'yuru' && { x: 140 }) }, { ms: 2400, eylem: 'dur' }];
-const atlayan = (poz: (rol: Rol) => (ms: number) => Poz): string[] => ciftler.flatMap(([a, b]) => ([[false, false], [false, true], [true, false]] as const).flatMap((elde) => { const s = atlama(poz(rolu(a, b, elde)), 3200); return s.en > SINIR ? [`${a} > ${b} ${elde.join('/')} @${Math.round(s.ms)}: ${s.en.toFixed(3)}`] : []; }));
+const SINIR = 0.012, rolu = (a: (typeof EYLEMLER)[number], b: (typeof EYLEMLER)[number], elde: readonly [boolean, boolean]): Rol => [{ ms: 0, eylem: a, elde: elde[0], ...(a === 'yuru' && { x: 60 }) }, { ms: 1200, eylem: b, elde: elde[1], ...(b === 'yuru' && { x: 140 }) }, { ms: 2400, eylem: 'dur' }];
+/** a hareketinden öbürlerine geçişlerde atlayanlar. Her ilk hareket ayrı testtir; hepsi tek testte yavaş bilgisayarda süreyi aşıyordu. */
+const atlayan = (a: (typeof EYLEMLER)[number], poz: (rol: Rol) => (ms: number) => Poz): string[] => EYLEMLER.flatMap((b) => ([[false, false], [false, true], [true, false]] as const).flatMap((elde) => { const s = atlama(poz(rolu(a, b, elde)), 3200); return s.en > SINIR ? [`${a} > ${b} ${elde.join('/')} @${Math.round(s.ms)}: ${s.en.toFixed(3)}`] : []; }));
 
 describe('akıcılık', () => {
-  it('ayakta: hiçbir hareket öbürüne geçerken eli veya boynu atlatmaz, zıplama dahil', () => { expect(atlayan((rol) => (ms) => kuklaPozu(KUKLA, rol, null, ms))).toEqual([]); });
-  it('otururken: el uyluğun ucundan geçerken ve eşya alınıp bırakılırken atlamaz', () => { expect(atlayan((rol) => (ms) => otur(KUKLA, kuklaPozu(KUKLA, rol, null, ms), { y: 0.2 * B }))).toEqual([]); });
+  it.each(EYLEMLER)('ayakta, %s: öbür harekete geçerken el ve boyun atlamaz', (a) => { expect(atlayan(a, (rol) => (ms) => kuklaPozu(KUKLA, rol, null, ms))).toEqual([]); });
+  it.each(EYLEMLER)('otururken, %s: el uyluğun ucundan geçerken ve eşya alınıp bırakılırken atlamaz', (a) => { expect(atlayan(a, (rol) => (ms) => otur(KUKLA, kuklaPozu(KUKLA, rol, null, ms), { y: 0.2 * B }))).toEqual([]); });
   it('konuşurken kol fırlamaz: her vurguda poz değişmez, el saniyede yaklaşık bir boydan fazla yol almaz', () => {
     const ses: KuklaSesi = { sekil: () => 'kapali', guc: () => 0.5, vurgular: Array.from({ length: 24 }, (_, i) => 400 + i * 650), parcalar: [[200, 7000], [7500, 16000]] }, rol: Rol = [{ ms: 0, eylem: 'anlat' }]; const hizlar: number[] = []; let once = noktalar(kuklaPozu(KUKLA, rol, ses, 0));
     for (let ms = 10; ms <= 16000; ms += 10) { const n = noktalar(kuklaPozu(KUKLA, rol, ses, ms)); hizlar.push(fark(once, n) * 100); once = n; } hizlar.sort((a, b) => a - b); expect(hizlar[Math.floor(hizlar.length * 0.98)]!).toBeLessThan(1.1); expect(hizlar.at(-1)!).toBeLessThan(1.6);

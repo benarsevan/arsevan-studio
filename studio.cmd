@@ -11,6 +11,7 @@ set "NODE=node"
 node -e "const [a,b]=process.versions.node.split('.');process.exit(a>22||(a==22&&b>17)?0:1)" >nul 2>nul
 if errorlevel 1 goto yok
 :ac
+if exist "%PROGRAM%parcalar\guncelleme\kur.mjs" echo OLMADI: Program güncelleniyor. Bir dakika sonra komutu yeniden çalıştır. Yine olmazsa kişiden Arsevan-Studio dosyasına çift tıklamasını iste. 1>&2 & exit /b 1
 "%NODE%" "%PROGRAM%studio.mjs" %*
 exit /b %errorlevel%
 :yok

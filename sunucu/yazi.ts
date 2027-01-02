@@ -59,6 +59,8 @@ export class Yazici {
       void yaziHazirla({ ...(this.a.kok && { kok: this.a.kok }), ...(this.a.parcalar && { parcalar: this.a.parcalar }), sinyal: is.dur.signal, ilerle: (n) => { is.inen = n; } }).catch((h: Error): IndirmeSonucu => { console.error(`Yazıya dökme parçası konamadı: ${h.message}`); return 'acilmadi'; }).then((s) => { this.is = null; this.hata = s === 'tamam' || s === 'durdu' ? null : NEDEN[s]; if (this.hata) console.error(`${this.hata}: yazıya dökme parçası inmedi`); });
     } return this.durum();
   }
+  /** Ses yazıya dökülüyor veya bunun parçası iniyor. */
+  get calisiyor(): boolean { return this.mesgul || !!this.is; }
   durdur(): void { this.is?.dur.abort(); }
   /** pcm: tek kanallı 48 kHz ses. Döner: sözler, zamanları bu sesin başından. */
   async dok(pcm: Float32Array, sinyal: AbortSignal): Promise<Kelime[]> {

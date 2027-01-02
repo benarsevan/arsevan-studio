@@ -52,7 +52,7 @@ export function apiKur(a: ApiAyari) {
     if (bolum === 'durum' && m === 'GET') return json(y, { uygulama: 'arsevan-studio', klasor: BU_KLASOR, /** kişi ChatGPT'de bu yolu yapıştırır; başka site okuyamaz (istekDenetle), günlüğe yazılmaz */ yol: KLASOR, /** çalışan sürüm; klasördeki dosyalar yenilendiyse baslat.mjs eskisinin açık kaldığını anlar */ surum: canli.surum, kayit: kimlik(a.veri), pencere: process.env.ARSEVAN_AJAN !== '1', ffmpeg: !!ffmpegKlasoru(), gemini: gemini.hazir, /** sayfa sonradan açıldıysa yapay zekânın bağlandığını buradan öğrenir */ ajanAn: a.ajan?.komutAn ?? 0 });
     if (bolum === 'surum') {
       if (!id && m === 'GET') return json(y, await guncelleme.durum()); if (id === 'indir' && m === 'POST') return json(y, await guncelleme.indir());
-      if (id === 'kur' && m === 'POST') { if (a.ajan?.mesgul || sohbet.mesgul || video.mesgul) throw new ArsHata('ARS-904'); guncelleme.kur(); y.on('finish', () => a.yenidenAc?.()); return json(y, {}); }
+      if (id === 'kur' && m === 'POST') { if (a.ajan?.mesgul || sohbet.mesgul || video.mesgul || yazici.calisiyor) throw new ArsHata('ARS-904'); guncelleme.kur(); y.on('finish', () => a.yenidenAc?.()); return json(y, {}); }
     }
     if (bolum === 'canli' && m === 'GET') {
       if (id === 'acik') { const acik = await canli.acikMi(true); if (acik) canli.yolla({ tur: 'goster' }); return json(y, { acik }); }   // çift tıklanan program sekme açmadan önce sorar
