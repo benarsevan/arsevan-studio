@@ -268,3 +268,5 @@ Kolları ayrı çizilmiş resimler ve Gemini anahtarı [ileri ayarlar](belgeler/
 ## Lisans
 
 Arsevan Studio [MIT lisanslıdır](LICENSE): kullanabilir, değiştirebilir ve paylaşabilirsin. Kullanılan paketlerin lisansları [LISANSLAR.md](LISANSLAR.md) dosyasındadır.
+
+Arsevan karakteri, adı ve logosu bu lisansa dahil değildir, izinsiz kullanılamaz. Programı değiştirip kendi adınla yayımlayacaksan `magaza/gorsel` klasöründeki resimleri ve `magaza/simge.ico` dosyasını kendi logonla değiştir.
