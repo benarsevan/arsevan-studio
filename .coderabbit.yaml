@@ -5,6 +5,9 @@ tone_instructions: "Kısa ve sade Türkçe yaz. Önce sorunu, sonra etkisini ve 
 
 reviews:
   profile: chill
+  auto_review:
+    # Ücretsiz inceleme hakkı az, her push bir hak yiyor. Son hâline baktırmak için PR'a "@coderabbitai review" yaz.
+    auto_incremental_review: false
   sequence_diagrams: false
   in_progress_fortune: false
   suggested_reviewers: false
