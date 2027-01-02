@@ -50,7 +50,7 @@ export interface Oturma { gel: number; bas: number; son: number; y: number; esya
 export interface YanOyunu { yollar: Yol[]; saskin: [number, number][]; sicrama: number[]; /** konuşur gibi öne eğildiği anlar */ egilme: number[]; bakis: { ms: number; yon: 1 | -1 }[] }
 export interface KameraDuragi { ms: number; son: number; kadraj: Kadraj; /** aynı kadrajda art arda gelen sözde biraz daha yakın */ siki: boolean; bak: string; kes: boolean }
 export interface Konusan { bas: number; son: number; ad: string }
-export interface Oyun { rol: RolDuragi[]; benYol: Yol[]; esyalar: Map<string, EsyaAni[]>; /** eşyanın açılıp kapandığı anlar */ acilma: Map<string, number[]>; uzanma: Uzanma[]; oturma: Oturma[]; /** eşyanın ileri uzatıldığı süre; kime: uzatılan yan karakter veya boş */ uzatma: { bas: number; son: number; kime: string; iki: boolean }[]; /** öbür elin tuttuğu eşya; ustten: birinci eldeki eşyanın üstünden alınır */ ikinci: { bas: number; son: number; ustten: boolean }[]; /** eldeki eşyanın yüzün yanına kaldırıldığı aralıklar */ sunum: { bas: number; son: number; iki: boolean }[]; bakis: { bas: number; son: number; aci: number }[]; yanlar: Map<string, YanOyunu>; kamera: KameraDuragi[]; kucak: Kucaklama[]; /** sözü yan karakterin söylediği aralıklar */ konusan: Konusan[]; aksayan: Aksama[] }
+export interface Oyun { rol: RolDuragi[]; benYol: Yol[]; esyalar: Map<string, EsyaAni[]>; /** eşyanın açılıp kapandığı anlar */ acilma: Map<string, number[]>; uzanma: Uzanma[]; oturma: Oturma[]; /** eşyanın ileri uzatıldığı süre; kime: uzatılan yan karakter veya boş */ uzatma: { bas: number; son: number; kime: string; iki: boolean }[]; /** birinci eldeki eşyanın kulakta tutulduğu süre */ kulakta: { bas: number; son: number }[]; /** öbür elin tuttuğu eşya; ustten: birinci eldeki eşyanın üstünden alınır */ ikinci: { bas: number; son: number; ustten: boolean }[]; /** eldeki eşyanın yüzün yanına kaldırıldığı aralıklar */ sunum: { bas: number; son: number; iki: boolean }[]; bakis: { bas: number; son: number; aci: number }[]; yanlar: Map<string, YanOyunu>; kamera: KameraDuragi[]; kucak: Kucaklama[]; /** sözü yan karakterin söylediği aralıklar */ konusan: Konusan[]; aksayan: Aksama[] }
 
 /** Kuklanın eşyayı bedeninin arkasından alması bu kadar sürer (ms). */
 const ALMA = 340;
@@ -75,7 +75,7 @@ export const yolda = (l: readonly Yol[], ms: number, once: number): number => { 
 
 /** olcu: kuklanın boyu ve bacağı, kukla biriminde. ikiEl: öbür el de eşya tutabilir; false ise eldekinden çıkan eşya onun üstünde durur. */
 export function oyunKur(p: SahnePlani, m: SahneMalzemesi, olcu: { boy: number; bacak: number; ikiEl?: boolean; /** yerden y yüksekliğindeki eşyayı alırken karakterin duracağı uzaklık (tuval birimi) */ erisim?: (y: number) => number; /** eşya nasıl taşınır; verilmezse her eşya tek eldedir */ tasima?: (ad: string) => 'el' | 'kucak' | 'agir'; /** kucaklarken karakterle eşyanın ortası arasındaki uzaklık; y: eşyanın durduğu yükseklik (tuval birimi) */ kucakX?: (ad: string, y: number) => number; /** yan karakterin karedeki eninin yarısı */ yanYari?: (ad: string) => number; /** karakterin bütünüyle karede durduğu en sol ve en sağ yer; dışarıdan gelen karakter filmin ilk karesinde buradadır */ giris?: readonly [number, number]; /** eşyanın üstüne nasıl oturulur; x: karakterin eşyanın ortasının ne kadar önünde duracağı, y: oturulan yükseklik (tuval birimi), rahat: yer yazılmasa da seçilebilir. Ad boşsa yere oturmanın ölçüsüdür, x kalçanın geriye gittiği yoldur */ oturma?: (ad: string) => { tur: 'oturak' | 'yer' | 'yuksek'; x: number; y: number; rahat: boolean } }, ayar: KuklaAyari = DOGAL): Oyun {
-  const o: Oyun = { rol: [], benYol: [], esyalar: new Map(), acilma: new Map(), uzanma: [], oturma: [], uzatma: [], ikinci: [], sunum: [], bakis: [], yanlar: new Map(), kamera: [], kucak: [], konusan: [], aksayan: [] }, hepsi = p.gruplar.flatMap((g) => g.olaylar), yuruyen = (g: Grup | undefined) => !!g?.olaylar.some((e) => e.kim === BEN && (e.yap === 'yuru' || typeof e.yer === 'number'));
+  const o: Oyun = { rol: [], benYol: [], esyalar: new Map(), acilma: new Map(), uzanma: [], oturma: [], uzatma: [], kulakta: [], ikinci: [], sunum: [], bakis: [], yanlar: new Map(), kamera: [], kucak: [], konusan: [], aksayan: [] }, hepsi = p.gruplar.flatMap((g) => g.olaylar), yuruyen = (g: Grup | undefined) => !!g?.olaylar.some((e) => e.kim === BEN && (e.yap === 'yuru' || typeof e.yer === 'number'));
   const yanVar = hepsi.some((e) => e.kim in m.yanlar), konum = new Map<string, EsyaYeri>(); let elde = '', ikinci = '', /** en son yere bıraktığı eşya */ konan = '', /** iki kolla taşınan eşya; elde ile aynıdır */ kucak = '', mesgul = 0, /** karakteri en son oyalayan iş */ oyalayan: { no: number; is: Olan } | null = null; const eylemler: { no: number; e: Olay; bas: number; elde: string; ikinci: string }[] = []; let genisler: [bas: number, son: number, kadraj?: Kadraj][] = [], uzatan: [number, number, Kadraj][] = [], sade4 = 0;
   const ilkIs = p.gruplar[0]?.olaylar.find((e) => e.kim === BEN && (e.yap === 'yuru' || typeof e.yer === 'number')), /** ilk yer karenin dışındaysa karakter oradan başlar, oraya yürümez */ disarida = !!ilkIs && !ilkIs.an && !ilkIs.yap && typeof ilkIs.yer === 'number' && (ilkIs.yer <= 0 || ilkIs.yer >= 100);
   /** Başka mekânda kalan eşya ve kişiler; oraya dönülünce yerlerindedir. */
@@ -97,7 +97,8 @@ export function oyunKur(p: SahnePlani, m: SahneMalzemesi, olcu: { boy: number; b
   };
   const don = (t: number, x: number | null) => { if (x === null || Math.abs(x - benX) < 30) return; const y = x > benX ? 1 : -1; if (y !== yon) { yon = y; durak({ ms: t, yon }); } };
   const aksa = (g: Grup, is: Olan, neden: Aksama['neden'], ad: string) => { o.aksayan.push({ no: p.gruplar.indexOf(g), is, gec: null, neden, once: null, ad }); };
-  const birak = (ad: string, t: number) => { if (kucak === ad) { kucak = elde = ''; } else if (elde === ad) { elde = ''; durak({ ms: Math.max(0, t), elde: false }); } else if (ikinci === ad) { ikinci = ''; o.ikinci.at(-1)!.son = t; } konan = ad; };
+  /** Kulaktaki eşya iner. */ const indir = (t: number) => { const k = o.kulakta.at(-1); if (k && k.son > t) k.son = Math.max(k.bas, t); };
+  const birak = (ad: string, t: number) => { if (elde === ad) indir(t); if (kucak === ad) { kucak = elde = ''; } else if (elde === ad) { elde = ''; durak({ ms: Math.max(0, t), elde: false }); } else if (ikinci === ad) { ikinci = ''; o.ikinci.at(-1)!.son = t; } konan = ad; };
   const ikiyeAl = (ad: string, t: number, ustten: boolean) => { if (ikinci) { esya(ikinci, { ms: t - ALMA, deger: t, nasil: 'git', yer: { tur: 'yok' } }); birak(ikinci, t - ALMA); } ikinci = ad; o.ikinci.push({ bas: t, son: Infinity, ustten }); };
   durak({ ms: 0, eylem: 'anlat', x: (benX / BEN_BOY) * 100, yon: 1 });
   // Çıkarılacağı söylenen çanta baştan omuzdadır
@@ -130,7 +131,8 @@ export function oyunKur(p: SahnePlani, m: SahneMalzemesi, olcu: { boy: number; b
     // Yazılan tam boy söz boyunca kalır; öbür kadrajlar yürüyüşte, yere konan eşyada ve yan karakterin hareketinde açılır
     if (taban === 'orta' || (taban === 'yakin' && !g.kadraj)) for (const [a, b, nasil = 'genis'] of genisler) { const bas = a - t < (o.kamera.at(-1)?.kadraj === 'genis' ? SIKISIK : 700) ? t : a, son = Math.min(bit, bit - b < EN_AZ ? bit : b); if (son <= t || bas >= bit) continue; if (bas > t) ekle(bas, taban); ekle(son, nasil); }
     if (t < bit) ekle(bit, taban); if (bit < g.son) ekle(g.son, 'yakin', konusan || ikinci || elde || BEN);
-    const kaldir = (ham: string, bas: number, son: number) => { const ad = ustunde(ham) ? elde : ham, a = o.esyalar.get(ad)?.at(-1); if (a && ad && ad !== kucak && (ad === elde || ad === ikinci)) o.sunum.push({ bas: Math.max(bas - 420, a.deger + 150), son, iki: ad === ikinci }); }; if (taban === 'yakin') kaldir(bak, g.bas, Math.min(bit, ...uzatan.map(([a]) => a))); if (bit < g.son && !konusan) kaldir(ikinci || elde, bit, g.son);
+    const kaldir = (ham: string, bas: number, son: number) => { const ad = ustunde(ham) ? elde : ham, a = o.esyalar.get(ad)?.at(-1); if (!a || !ad || ad === kucak || (ad !== elde && ad !== ikinci)) return; const s = { bas: Math.max(bas - 420, a.deger + 150), son, iki: ad === ikinci };
+      /* kulaktaki eşya ayrıca gösterilmez */ for (const q of s.iki ? [] : o.kulakta) if (q.bas <= s.bas) s.bas = Math.max(s.bas, q.son); else s.son = Math.min(s.son, q.bas); if (s.bas < Infinity) o.sunum.push(s); }; if (taban === 'yakin') kaldir(bak, g.bas, Math.min(bit, ...uzatan.map(([a]) => a))); if (bit < g.son && !konusan) kaldir(ikinci || elde, bit, g.son);
   });
   // Elinde eşya varken yapılamayan ve hemen ardından gelen işin sildiği hareketler
   for (const { no, e, bas, elde: bir, ikinci: iki } of eylemler) {
@@ -190,10 +192,11 @@ export function oyunKur(p: SahnePlani, m: SahneMalzemesi, olcu: { boy: number; b
   function esyaOyna(e: Olay, an: number, g: Grup, sayi: number | null, ad: string): void {
     const n = e.esya, onu = () => kis(benX + yon * 0.4 * BEN_BOY, 0.1 * EN, 0.9 * EN), yer: EsyaYeri = ad && ad !== BEN && ad in m.esyalar ? { tur: 'ust', esya: ad } : { tur: 'zemin', x: sayi ?? (ad in m.yanlar ? yanX(ad) : null) ?? onu() }; let t = an;
     const yere = (a: EsyaAni) => { esya(n, a); genisler.push([a.ms, a.deger + 800]); }, tutuyor = elde === n || ikinci === n, tur = olcu.tasima?.(n) ?? 'el';
+    if (n === elde && e.nasil !== 'kulak') indir(t);
     /** Elindekini olduğu yere koyar. */ const elindenKoy = (ad: string) => esyaOyna({ ...e, esya: ad, nasil: 'birak', yer: null }, t, g, null, '');
-    if (tur === 'agir' && ['cikar', 'al', 'uzat'].includes(e.nasil)) { aksa(g, e, 'agir', n); if (!konum.has(n) || konum.get(n)!.tur === 'yok') yere({ ms: t, deger: t + 250, nasil: 'zipla', yer: { tur: 'zemin', x: onu() } }); return; }
-    if (kucak && (kucak === n ? ['degis', 'git'].includes(e.nasil) : ['cikar', 'al', 'uzat'].includes(e.nasil))) { if (e.nasil !== 'git') aksa(g, e, 'kondu', kucak); elindenKoy(kucak); t = mesgul; }
-    if (kucak === n && e.nasil === 'uzat') { aksa(g, e, 'dolu', n); return; }
+    if (tur === 'agir' && ['cikar', 'al', 'uzat', 'kulak'].includes(e.nasil)) { aksa(g, e, 'agir', n); if (!konum.has(n) || konum.get(n)!.tur === 'yok') yere({ ms: t, deger: t + 250, nasil: 'zipla', yer: { tur: 'zemin', x: onu() } }); return; }
+    if (kucak && (kucak === n ? ['degis', 'git'].includes(e.nasil) : ['cikar', 'al', 'uzat', 'kulak'].includes(e.nasil))) { if (e.nasil !== 'git') aksa(g, e, 'kondu', kucak); elindenKoy(kucak); t = mesgul; }
+    if (kucak === n && ['uzat', 'kulak'].includes(e.nasil)) { aksa(g, e, 'dolu', n); return; }
     if (tur === 'kucak' && !tutuyor && ['cikar', 'al'].includes(e.nasil)) { kucakAl(e, t, g); return; }
     if (tur === 'kucak' && kucak === n && e.nasil === 'birak') { kucakBirak(e, t, g, yer.tur === 'ust' ? yer : null, sayi ?? (ad in m.yanlar ? yanX(ad) : null)); return; }
     switch (e.nasil) {
@@ -213,6 +216,10 @@ export function oyunKur(p: SahnePlani, m: SahneMalzemesi, olcu: { boy: number; b
         if (!tutuyor && !ustunde(n)) { esyaOyna({ ...e, nasil: 'cikar' }, an, g, sayi, ad); t = Math.max(t, mesgul) + 500; } const x = ad in m.yanlar ? yanX(ad) : null, ara = 0.5 * BEN_BOY;
         // Kol yetişmiyorsa karakter bir adım yaklaşır
         if (x !== null && Math.abs(x - benX) > ara + 60) t = Math.max(t, yuru(t, x - Math.sign(x - benX) * ara) + 200); o.uzatma.push({ bas: t - 200, son: Math.max(g.son, t + 900), kime: ad in m.yanlar ? ad : '', iki: ikinci === n }); uzatan.push([t - 300, Math.max(g.son, t + 900), 'orta']); if (ad) don(t - 200, nerede(ad)); return;
+      }
+      case 'kulak': {
+        if (!tutuyor && !ustunde(n)) { esyaOyna({ ...e, nasil: 'cikar' }, an, g, sayi, ad); t = Math.max(t, mesgul) + 500; } if (elde !== n) { aksa(g, e, 'dolu', elde); return; } /* öbür el kulağa yetişmez */
+        t = Math.max(t, mesgul); if ((o.kulakta.at(-1)?.son ?? 0) <= t) o.kulakta.push({ bas: t, son: Infinity }); return;
       }
       case 'degis': { const l = o.acilma.get(n) ?? []; o.acilma.set(n, l); l.push(t); return; }
       case 'git': birak(n, t); esya(n, { ms: t, deger: t + 400, nasil: 'git', yer: { tur: 'yok' } }); return;

@@ -21,11 +21,13 @@ interface Hedef<E extends string> { yer: readonly [x: number, y: number] | 'cene
 interface Durus { y: Kol<YakinEl>; u: Kol<UzakEl>; govde?: number; bas?: number; omuz?: number; coks?: number; uzakOnde?: boolean }
 interface Tanim extends Omit<Durus, 'y' | 'u'> { y: Kol<YakinEl> | Hedef<YakinEl>; u: Kol<UzakEl> | Hedef<UzakEl> }
 const RAHAT_Y: Durus['y'] = [-5, 11, 2, 'rahat'], RAHAT_U: Durus['u'] = [3, 14, 2, 'rahat'];
-/** Konuşurken sırayla gelen el hareketleri. Yakın el göğsün altı ile bel arasında gezer. */
+/** Konuşurken sırayla gelen el hareketleri. Yakın el göğsün altı ile bel arasında gezer. Art arda gelen iki harekette en az bir kol ortaktır: biri inerken öbürü kalkmaz. */
 const ANLATMA: readonly Tanim[] = [
-  { y: { yer: [1.05, 0.46], bilek: 8, el: 'sun' }, u: RAHAT_U, govde: 3.5, bas: -3 }, { y: RAHAT_Y, u: [26, 88, -4, 'sun'], govde: 5, bas: 2 }, { y: { yer: [0.8, 0.56], bilek: 10, el: 'sun' }, u: [28, 68, 2, 'acik'], govde: -3.5, bas: -4 },
-  { y: [2, 126, -8, 'isaret'], u: RAHAT_U, govde: 5, bas: 4 }, { y: { yer: [0.62, 0.64], bilek: 14, el: 'sun' }, u: [20, 58, 10, 'acik'], govde: -4.5, bas: 3, omuz: 0.6 },
+  { y: { yer: [1.05, 0.46], bilek: 8, el: 'sun' }, u: RAHAT_U, govde: 3.5, bas: -3 }, { y: { yer: [0.8, 0.56], bilek: 10, el: 'sun' }, u: [28, 68, 2, 'acik'], govde: -3.5, bas: -4 }, { y: RAHAT_Y, u: [26, 88, -4, 'sun'], govde: 5, bas: 2 },
+  { y: { yer: [0.62, 0.64], bilek: 14, el: 'sun' }, u: [20, 58, 10, 'acik'], govde: -4.5, bas: 3, omuz: 0.6 }, { y: [2, 126, -8, 'isaret'], u: RAHAT_U, govde: 5, bas: 4 },
 ];
+/** Konuşan elin yeni yerine varış hızı, öbür hareketlere oranla. Anlatan kol fırlamaz, yaklaşık 0,35 saniyede varır. */
+const ANLATMA_HIZI = 0.6;
 const DURUSLAR: Record<Exclude<Eylem, 'anlat'>, Tanim> = {
   dur: { y: RAHAT_Y, u: RAHAT_U }, yuru: { y: [0, 0, 0, 'rahat'], u: [0, 0, 0, 'rahat'] },
   goster: { y: [76, 10, 0, 'isaret'], u: RAHAT_U, govde: 4, bas: -3 },
@@ -72,10 +74,17 @@ const TAVIR: Record<Duygu, { govde: number; bas: number; omuz: number; coks: num
 };
 /** Canlılık bunun altındaysa karakter dururken kendiliğinden kıpırdamaz. */
 const DURGUN = 5;
-const ZIPLA = { cok: 170, hava: 430 };
+/** ac: yerden kesilirken dizlerin açıldığı, otur: inince büküldüğü süre. */
+const ZIPLA = { cok: 170, hava: 430, ac: 100, otur: 80 };
+/** Zıplarken dizlerin bükülmesi, boyun oranı. t: zıplamanın başından beri geçen süre. Hiçbir anda sıçramaz; yoksa gövde tek karede yer değiştirir. */
+export function zipCokmesi(t: number): number {
+  if (t < 0 || t > 1400) return 0; if (t < ZIPLA.cok) return 0.09 * Math.sin((Math.PI / 2) * (t / ZIPLA.cok)); const h = t - ZIPLA.cok, y = h - ZIPLA.hava;
+  if (y < 0) return 0.09 * (1 - yumusak(0, ZIPLA.ac, h)) - 0.02 * Math.sin((Math.PI * h) / ZIPLA.hava);
+  const s = Math.max(0, y - ZIPLA.otur); return 0.075 * yumusak(0, ZIPLA.otur, y) * Math.exp(-s / 130) * Math.cos(s / 85);
+}
 
 interface Yol { bas: number; w: Yuruyus; x0: number; yon: 1 | -1 }
-interface Plan { yollar: Yol[]; yerler: { ms: number; x: number; yon: 1 | -1 }[]; duygular: { ms: number; duygu: Duygu }[]; tutuslar: { ms: number; tutus: Tutus | undefined }[]; eylemler: { ms: number; son: number; eylem: Eylem }[]; duruslar: { ms: number; d: Durus }[]; salla: { bas: number; son: number }[]; elde: { bas: number; son: number }[]; ziplar: number[]; /** ağırlığın geçtiği bacak: -1 arkadaki, 1 öndeki */ agirlik: Basamak[]; /** iki söz arasında başın eğimi */ araBas: Basamak[]; yakinYer: number; uzakYer: number; H: number; bacak: number }
+interface Plan { yollar: Yol[]; yerler: { ms: number; x: number; yon: 1 | -1 }[]; duygular: { ms: number; duygu: Duygu }[]; tutuslar: { ms: number; tutus: Tutus | undefined }[]; eylemler: { ms: number; son: number; eylem: Eylem }[]; duruslar: { ms: number; d: Durus; /** duruşa varış hızı, bkz. Basamak */ hiz?: number }[]; salla: { bas: number; son: number }[]; elde: { bas: number; son: number }[]; ziplar: number[]; /** ağırlığın geçtiği bacak: -1 arkadaki, 1 öndeki */ agirlik: Basamak[]; /** iki söz arasında başın eğimi */ araBas: Basamak[]; yakinYer: number; uzakYer: number; H: number; bacak: number }
 const planlar = new WeakMap<Rol, WeakMap<object, Map<string, Plan>>>();
 
 function planKur(k: Kukla, rol: Rol, ses: KuklaSesi | null, a: KuklaAyari): Plan {
@@ -93,18 +102,18 @@ function planKur(k: Kukla, rol: Rol, ses: KuklaSesi | null, a: KuklaAyari): Plan
     if (e.eylem === 'elSalla') p.salla.push({ bas: e.ms, son: e.son }); if (e.eylem === 'zipla') p.ziplar.push(e.ms);
     if (e.eylem === 'dur') { for (const d of [sonuncu(p.duygular, e.ms), ...p.duygular.filter((x) => x.ms > e.ms && x.ms < e.son)]) p.duruslar.push({ ms: Math.max(e.ms, d.ms), d: DUYGU[d.duygu] ?? DUR.dur }); continue; }
     if (e.eylem !== 'anlat') { p.duruslar.push({ ms: e.ms, d: DUR[e.eylem] }); continue; }
-    // Konuşurken el, vurgulu sözden az önce kalkar. İki hareket arasında en az 900 ms vardır, cümle bitince kollar iner
-    const anlar = (ses ? ses.vurgular.filter((v) => v > e.ms && v < e.son) : []).map((v) => v - 140); if (!ses) for (let t = e.ms; t < Math.min(e.son, e.ms + 60_000); t += 1300) anlar.push(t);
-    let son = -Infinity, no = Math.floor(tohum(Math.round(e.ms) + 7) * anlatma.length); p.duruslar.push({ ms: e.ms, d: DUR.dur }); const seyrek = ara(1200, 400, a.elHareketi / 100);
-    for (const t of anlar) if (t - son >= seyrek) { p.duruslar.push({ ms: Math.max(t, e.ms + 1), d: anlatma[no++ % anlatma.length]! }); son = t; }
+    // Konuşurken el, vurgulu sözden az önce kalkar. İki hareket arasında en az 1,4 saniye vardır, cümle bitince kollar iner
+    const anlar = (ses ? ses.vurgular.filter((v) => v > e.ms && v < e.son) : []).map((v) => v - 200); if (!ses) for (let t = e.ms; t < Math.min(e.son, e.ms + 60_000); t += 1300) anlar.push(t);
+    let son = -Infinity, no = Math.floor(tohum(Math.round(e.ms) + 7) * anlatma.length); p.duruslar.push({ ms: e.ms, d: DUR.dur }); const seyrek = ara(2000, 800, a.elHareketi / 100);
+    for (const t of anlar) if (t - son >= seyrek) { p.duruslar.push({ ms: Math.max(t, e.ms + 1), d: anlatma[no++ % anlatma.length]!, hiz: ANLATMA_HIZI }); son = t; }
     // Söz arasında el gevşer: kısa arada yarı iner, uzun arada kollar yana düşer. Canlılık kapalıysa el duruşunda bekler
-    if (a.canlilik >= DURGUN) for (const [i, [, b]] of (ses?.parcalar ?? []).entries()) { const bosluk = (ses!.parcalar[i + 1]?.[0] ?? Infinity) - b; if (b <= e.ms || b >= e.son || bosluk < 350) continue; const d = p.duruslar.filter((x) => x.ms <= b).sort((m, n) => m.ms - n.ms).at(-1)!.d; p.duruslar.push({ ms: b + 120, d: bosluk > 600 ? DUR.dur : gevset(d) }); }
+    if (a.canlilik >= DURGUN) for (const [i, [, b]] of (ses?.parcalar ?? []).entries()) { const bosluk = (ses!.parcalar[i + 1]?.[0] ?? Infinity) - b; if (b <= e.ms || b >= e.son || bosluk < 350) continue; const d = p.duruslar.filter((x) => x.ms <= b).sort((m, n) => m.ms - n.ms).at(-1)!.d; p.duruslar.push({ ms: b + 120, d: bosluk > 600 ? DUR.dur : gevset(d), hiz: ANLATMA_HIZI }); }
   }
   // Eşyayı yakın kol taşır; o kolun işini uzak kol yapar. Eşya alınırken ve konurken el kalçanın arkasına gider
   const sirala = () => p.duruslar.sort((m, n) => m.ms - n.ms), anlar = p.elde.flatMap((e) => [e.bas, e.son]).filter(Number.isFinite); sirala();
   for (const t of [...anlar, ...p.tutuslar.map((x) => x.ms).filter(dolu)]) if (!p.duruslar.some((x) => x.ms === t)) { p.duruslar.push({ ms: t, d: sonuncu(p.duruslar, t).d }); sirala(); }
-  p.duruslar = p.duruslar.map((x) => (!dolu(x.ms) ? x : { ms: x.ms, d: { ...x.d, uzakOnde: false, y: tutusKolu(k, sonuncu(p.tutuslar, x.ms).tutus ?? (x.d === DUR.tut ? 'gogus' : 'belde')), u: x.d.u[1] < 30 && Math.abs(x.d.y[1]) > 30 ? uzakla(x.d.y) : x.d.uzakOnde ? RAHAT_U : x.d.u } }));
-  for (const t of anlar) { const sonra = sonuncu(p.duruslar, t + CIKAR).d; p.duruslar = p.duruslar.map((x) => (x.ms >= t && x.ms < t + CIKAR ? { ms: x.ms, d: { ...x.d, y: ARKADA } } : x)); if (!p.duruslar.some((x) => x.ms === t + CIKAR)) { p.duruslar.push({ ms: t + CIKAR, d: sonra }); sirala(); } }
+  p.duruslar = p.duruslar.map((x) => (!dolu(x.ms) ? x : { ...x, d: { ...x.d, uzakOnde: false, y: tutusKolu(k, sonuncu(p.tutuslar, x.ms).tutus ?? (x.d === DUR.tut ? 'gogus' : 'belde')), u: x.d.u[1] < 30 && Math.abs(x.d.y[1]) > 30 ? uzakla(x.d.y) : x.d.uzakOnde ? RAHAT_U : x.d.u } }));
+  for (const t of anlar) { const sonra = sonuncu(p.duruslar, t + CIKAR).d; p.duruslar = p.duruslar.map((x) => (x.ms >= t && x.ms < t + CIKAR ? { ...x, d: { ...x.d, y: ARKADA } } : x)); if (!p.duruslar.some((x) => x.ms === t + CIKAR)) { p.duruslar.push({ ms: t + CIKAR, d: sonra }); sirala(); } }
   // Ayakta dururken ağırlık arada bir öbür bacağa geçer: önce iki söz arasında, yoksa bir el hareketiyle birlikte, o da yoksa 1,7-2,8 saniyede bir. Yürürken geçmez
   const sonAn = Math.max(l.at(-1)!.ms, ses?.parcalar.at(-1)?.[1] ?? 0) + 60_000, aralar = (ses?.parcalar ?? []).flatMap(([, b], i, o) => ((o[i + 1]?.[0] ?? Infinity) - b > 350 ? [b + 60] : [])); let son = -400, taraf = 1;
   for (let no = 0; son < sonAn; no++) {
@@ -129,7 +138,7 @@ function kirpikMi(p: Plan, ms: number): boolean {
 const gevset = (d: Durus): Durus => { const kol = <E extends string>(k: Kol<E>): Kol<E | 'rahat'> => (Math.abs(k[1]) < 30 ? k : [k[0] * 0.7, k[1] * 0.72, k[2] * 0.5, k[3] === 'isaret' ? 'rahat' : k[3]]); return { ...d, y: kol(d.y), u: kol(d.u), govde: (d.govde ?? 0) * 0.3, bas: (d.bas ?? 0) * 0.3 }; };
 
 export function kuklaPozu(k: Kukla, rol: Rol, ses: KuklaSesi | null, ms: number, ayar: KuklaAyari = DOGAL): Poz {
-  const p = planAl(k, rol, ses, ayar), sn = ms / 1000, canli = ayar.canlilik / 50, elK = ara(0.55, 1.45, ayar.elHareketi / 100), basK = ayar.basHareketi / 50, l = p.duruslar, dizi = (al: (d: Durus) => number): Basamak[] => l.map((x) => ({ ms: x.ms, deger: al(x.d) }));
+  const p = planAl(k, rol, ses, ayar), sn = ms / 1000, canli = ayar.canlilik / 50, elK = ara(0.55, 1.45, ayar.elHareketi / 100), basK = ayar.basHareketi / 50, l = p.duruslar, dizi = (al: (d: Durus) => number): Basamak[] => l.map((x) => ({ ms: x.ms, deger: al(x.d), ...(x.hiz && { hiz: x.hiz }) }));
   const yer = sonuncu(p.yerler, ms), yol = p.yollar.find((y) => ms >= y.bas && ms < y.bas + y.w.sure), hizK = ara(0.8, 1.2, ayar.hiz / 100), olcu = p.bacak / 980;
   const duygu = sonuncu(p.duygular, ms), duyguT = (ms - duygu.ms) / 1000, tavir = (al: (t: (typeof TAVIR)['sakin']) => number, f = 2.4, s = 0.7, gec = 0) => izle(p.duygular.map((x) => ({ ms: x.ms, deger: al(TAVIR[x.duygu]) })), ms, f * hizK, s, gec);
   // Yürüyüş: ayakların yeri başlangıç noktasına göredir, köke çevrilir
@@ -137,20 +146,22 @@ export function kuklaPozu(k: Kukla, rol: Rol, ses: KuklaSesi | null, ms: number,
   if (yol) { const y = yuruyusAni(yol.w, k.yakinBacak, k.uzakBacak, ms - yol.bas, olcu); x = yol.x0 + yol.yon * y.u; guc = y.guc; yakin = { ...y.yakin, x: y.yakin.x - y.u }; uzak = { ...y.uzak, x: y.uzak.x - y.u }; s = salinim(y.faz, guc, canli); }
 
   // Kollar: omuz önce, dirsek ve bilek biraz sonra gider; vurguda ön kol bir kez iner kalkar
-  const vurgu = ses ? ses.vurgular.reduce((m, v) => m + vurus((ms - v + 60) / 1000, 0.1, 0.32), 0) : 0, konus = ses ? ses.guc(ms) : 0, sars = tavir((t) => t.sars, 3, 1), gulme = sars * Math.sin(2 * Math.PI * 4.6 * sn), kolAc = tavir((t) => t.kol, 2.6, 0.55);
+  const vurgu = ses ? ses.vurgular.reduce((m, v) => m + vurus((ms - v + 60) / 1000, 0.1, 0.32), 0) : 0, /** kolun vurguda inişi; gövdeninkinden yumuşaktır */ kolVurgu = ses ? ses.vurgular.reduce((m, v) => m + vurus((ms - v + 110) / 1000, 0.18, 0.42), 0) : 0, konus = ses ? ses.guc(ms) : 0, sars = tavir((t) => t.sars, 3, 1), gulme = sars * Math.sin(2 * Math.PI * 4.6 * sn), kolAc = tavir((t) => t.kol, 2.6, 0.55);
   // Poz tutuldukça el yavaşça gezinir; yeni harekete geçerken gezinme 0,3 saniyede söner
   let tutma = 0; for (let i = l.length - 1; i >= 0; i--) { if (l[i]!.ms > ms) continue; const sonra = l[i + 1] ? (ms - l[i + 1]!.ms) / 1000 : -1; if (sonra > 0.3) break; tutma += yumusak(0.2, 0.9, (Math.min(ms, l[i + 1]?.ms ?? ms) - l[i]!.ms) / 1000) * (1 - yumusak(0, 0.3, sonra)); } tutma = Math.min(1, tutma) * canli * (1 - guc);
   const kol = <E extends string>(al: (d: Durus) => Kol<E>, dogru: (el: E, aci: number) => { el: E; ayna: boolean }, y: { omuz: number; dirsek: number; bilek: number }, no: number): KolPozu<E> => {
-    const simdi = al(sonuncu(l, ms - 95).d), kalkik = yumusak(18, 46, Math.abs(izle(dizi((d) => al(d)[1]), ms, 2.3 * hizK, 0.74, 40)));
+    const simdi = al((l.findLast((x) => x.ms + 95 / (x.hiz ?? 1) <= ms) ?? l[0]!).d), kalkik = yumusak(18, 46, Math.abs(izle(dizi((d) => al(d)[1]), ms, 2.3 * hizK, 0.74, 40)));
     return { omuz: izle(dizi((d) => al(d)[0]), ms, 2.1 * hizK, 0.78) + y.omuz + kolAc * (no ? 1 : -1) * (1 - 0.7 * kalkik) + tutma * (1.8 + 1.6 * kalkik) * gezin(sn, 10 + no) + kalkik * tutma * -2.5 + gulme * 1.5,
-      dirsek: izle(dizi((d) => al(d)[1]), ms, 2.3 * hizK, 0.72, 40) + y.dirsek + Math.abs(kolAc) * 0.6 + tutma * (2.6 + 4.4 * kalkik) * gezin(sn, 20 + no) - kalkik * vurgu * 11 * elK + kalkik * konus * 4 * elK, bilek: izle(dizi((d) => al(d)[2]), ms, 2.6 * hizK, 0.6, 85) + y.bilek + tutma * (3.5 + 5.5 * kalkik) * gezin(sn * 1.15, 30 + no) - kalkik * vurgu * 7 * elK, ...dogru(simdi[3], simdi[0] + simdi[1]) };
+      dirsek: izle(dizi((d) => al(d)[1]), ms, 2.3 * hizK, 0.72, 40) + y.dirsek + Math.abs(kolAc) * 0.6 + tutma * (2.6 + 4.4 * kalkik) * gezin(sn, 20 + no) - kalkik * kolVurgu * 8 * elK + kalkik * konus * 4 * elK, bilek: izle(dizi((d) => al(d)[2]), ms, 2.6 * hizK, 0.6, 85) + y.bilek + tutma * (3.5 + 5.5 * kalkik) * gezin(sn * 1.15, 30 + no) - kalkik * kolVurgu * 5 * elK, ...dogru(simdi[3], simdi[0] + simdi[1]) };
   };
   const el = p.elde.findLast((e) => ms >= e.bas && ms < e.son + CIKAR), tasiyor = !!el && ms >= el.bas + CIKAR * 0.8 && ms < el.son + CIKAR * 0.8;
-  const yk = kol((d) => d.y, yakinEl, tasiyor ? { omuz: s.yakin.omuz * 0.15, dirsek: s.yakin.dirsek * 0.15, bilek: 0 } : s.yakin, 0), uzakK = kol((d) => d.u, uzakEl, s.uzak, 1);
+  // Eşya ele gelene kadar kol taşımaya geçmiş olur, eşya gidince yavaşça boşa döner
+  const tasima = p.elde.reduce((m, e) => Math.max(m, yumusak(0, CIKAR * 0.8, ms - e.bas) * (1 - yumusak(CIKAR * 0.8, CIKAR * 1.6, ms - e.son))), 0);
+  const yk = kol((d) => d.y, yakinEl, { omuz: s.yakin.omuz * ara(1, 0.15, tasima), dirsek: s.yakin.dirsek * ara(1, 0.15, tasima), bilek: s.yakin.bilek * (1 - tasima) }, 0), uzakK = kol((d) => d.u, uzakEl, s.uzak, 1);
   for (const e of p.salla) if (ms > e.bas) { const uk = uzakK, g = yumusak(0.32, 0.6, (ms - e.bas) / 1000) * (1 - yumusak(-0.12, 0.05, (ms - e.son) / 1000)), d = Math.sin(2 * Math.PI * 1.9 * ((ms - e.bas) / 1000 - 0.35)); uk.dirsek += g * SALLAMA * d * ara(0.7, 1.2, ayar.elHareketi / 100); uk.bilek += g * 13 * Math.sin(2 * Math.PI * 1.9 * ((ms - e.bas) / 1000 - 0.43)); }
 
   // Zıplama: çömelir, havalanır, iner ve bir kez yaylanır
-  let zipla = 0, cok = 0; for (const z of p.ziplar) { const t = ms - z; if (t < 0 || t > 1400) continue; if (t < ZIPLA.cok) cok += 0.09 * Math.sin((Math.PI / 2) * (t / ZIPLA.cok)); else if (t < ZIPLA.cok + ZIPLA.hava) { const r = (t - ZIPLA.cok) / ZIPLA.hava; zipla = k.boy * 0.13 * canli * 4 * r * (1 - r); cok -= 0.02 * Math.sin(Math.PI * r); } else cok += 0.075 * Math.exp(-(t - ZIPLA.cok - ZIPLA.hava) / 130) * Math.cos((t - ZIPLA.cok - ZIPLA.hava) / 85); }
+  let zipla = 0, cok = 0; for (const z of p.ziplar) { const t = ms - z, r = (t - ZIPLA.cok) / ZIPLA.hava; cok += zipCokmesi(t); if (r >= 0 && r < 1) zipla = k.boy * 0.13 * canli * 4 * r * (1 - r); }
   // Dönerken dizler bir kez kırılır; resim bu sırada yön değiştirir
   for (const t of donusler(p)) { const u = (ms - t + 150) / 400; if (u > 0 && u < 1) cok += 0.022 * Math.sin(Math.PI * u) ** 2; }
   // Yürüyüş bitince ağırlık bir kez iner; şaşırınca karakter hafifçe sıçrar
@@ -167,7 +178,7 @@ export function kuklaPozu(k: Kukla, rol: Rol, ses: KuklaSesi | null, ms: number,
   const konusuyor = ses?.parcalar.some(([a, b]) => ms >= a && ms < b) ?? false, sekil = konusuyor ? ses!.sekil(ms) : 'kapali';
   return {
     x, yon: yol?.yon ?? yer.yon, kalcaX: s.kalcaX + agirlik * p.bacak * 0.027 + izle(dizi((d) => ((d.govde ?? 0) > 20 ? -p.bacak * 0.09 : 0)), ms, 1.7, 0.8), kalcaY: s.kalcaY * olcu + cok * k.boy, govde, bas, basEsne: 1 + 0.05 * pop * canli, esne: 1 + 0.005 * nefes + s.esne + 0.006 * vurgu - cok * 0.25, zipla, omuzKalk: izle(dizi((d) => d.omuz ?? 0), ms, 2.6, 0.65) + tavir((t) => t.omuz, 2.4, 0.7) + 0.1 * nefes + 0.4 * vurgu * canliV + 0.25 * sars * (1 + Math.sin(2 * Math.PI * 4.6 * sn)),
-    yakinKol: yk, uzakKol: uzakK, uzakOnde: !!sonuncu(l, ms - 60).d.uzakOnde, yakin, uzak, duygu: duygu.duygu, sekil, konus: konusuyor, kirpik: kirpikMi(p, ms), kas, elde: tasiyor ? 'yakin' : null,
+    yakinKol: yk, uzakKol: uzakK, uzakOnde: !!sonuncu(l, ms - 60).d.uzakOnde, yakin, uzak, duygu: duygu.duygu, sekil, konus: konusuyor, kirpik: kirpikMi(p, ms), kas, elde: tasiyor ? 'yakin' : null, tasima,
   };
 }
 /** Ayaktaki kalçanın yerden yüksekliği. */

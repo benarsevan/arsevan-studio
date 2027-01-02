@@ -11,9 +11,9 @@ export const GUNLER = ['sabah', 'ogle', 'aksam'] as const;
 export type Gun = (typeof GUNLER)[number];
 /**
  * Eşyanın yaptığı. Yere gelenler: dus (yukarıdan düşer), kay (kenardan girer), zipla (küçükten büyür). Ele gelenler: cikar (çantadan veya bedenin arkasından), al (durduğu yerden).
- * uzat: elindekini ileri uzatır. birak: elindekini yer'e koyar. degis: kapalı çizimden açık çizime geçer, açıksa geri döner. git: sahneden çıkar.
+ * uzat: elindekini ileri uzatır. kulak: elindeki telefonu kulağına götürür; o eşyaya yeni bir iş yazılana kadar orada tutar. birak: elindekini yer'e koyar. degis: kapalı çizimden açık çizime geçer, açıksa geri döner. git: sahneden çıkar.
  */
-export const ESYA_ISLERI = ['dus', 'kay', 'zipla', 'cikar', 'al', 'uzat', 'birak', 'degis', 'git'] as const;
+export const ESYA_ISLERI = ['dus', 'kay', 'zipla', 'cikar', 'al', 'uzat', 'kulak', 'birak', 'degis', 'git'] as const;
 export type EsyaIsi = (typeof ESYA_ISLERI)[number];
 /** Kişinin yaptığı. Yan karakterler bunların dur, yuru, zipla olanlarını yapar, öbürlerinde küçük bir sıçrama yapar. otur: yer'e yazılan eşyanın üstüne oturur; yer boşsa yakındaki uygun boydaki eşyaya, o da yoksa yere oturur; yürüyene, zıplayana veya dur yazılana kadar oturur. */
 export const YAPILANLAR = [...EYLEMLER, 'otur'] as const satisfies readonly (Eylem | 'otur')[];

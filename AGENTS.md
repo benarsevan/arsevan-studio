@@ -136,7 +136,7 @@ Sen her sözde ne olduğunu yazarsın. Yazmadığın şey değişmez: karakter d
 **Eşyanın işi.** `nasil`:
 
 - Ele gelir: `cikar` (`nereden` yazarsan o eşyanın içinden), `al` (durduğu yerden)
-- Eldeyken: `uzat` ileri uzatır, `birak` yere koyar. `yer` yazmazsan bulunduğu yere bırakır
+- Eldeyken: `uzat` ileri uzatır, `kulak` telefonu kulağına götürür (`al` indirir), `birak` yere koyar. `yer` yazmazsan bulunduğu yere bırakır
 - Yere gelir: `dus`, `kay`, `zipla`
 - `degis` açar, açıksa kapatır. `git` sahneden çıkarır.
 

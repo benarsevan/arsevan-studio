@@ -76,7 +76,8 @@ export function sahneOku(x: N, yer: string, soz: string, m: SahneMalzemesi, h: S
     const nasil = sec(y, 'nasil', o.nasil, ESYA_ISLERI), nereden = ad('nereden', o.nereden, esyalar, 'eşya', y); if (nereden && nasil !== 'cikar') dur(`${y} "nereden" yalnız "nasil": "cikar" ile yazılır.`); if (nereden === esya) dur(`${y} "${esya}" kendi içinden çıkamaz.`);
     let hedef: Olan['yer'] = BOS.has(o.yer) ? null : yerSayi !== null ? yerSayi : yazi ? ad('yer', o.yer, [...kisiler, ...esyalar], 'kişi veya eşya', y) : sayiOku(y, 'yer', o.yer, 0, 100); if (hedef === esya) dur(`${y} "${esya}" kendi üstünde duramaz.`); if (!nasil && hedef === null) dur(`${y} "nasil" yok. "${esya}" ne yapıyor? Şunlardan birini yaz: ${ESYA_ISLERI.join(', ')}.`);
     if ((['cikar', 'al'] as EsyaIsi[]).includes(nasil as EsyaIsi)) { if (hedef !== null && hedef !== BEN) dur(`${y} "${nasil}" eşyayı "${BEN}" karakterinin eline getirir, "yer" yazma. Yere koysun istersen sonra "birak" yaz.`); hedef = BEN; }
-    else if (nasil && hedef === BEN) { if (nasil === 'uzat') hedef = null; else dur(`${y} "${nasil}" ile eşya ele gelmez. Eline alsın istersen "cikar" veya "al" yaz.`); } else if (nasil === 'uzat' && hedef !== null && !(hedef in m.yanlar)) dur(`${y} "uzat" için "yer" yalnız bir yan karakterin adı olabilir: ${adlar(m.yanlar) || 'bu videoda yan karakter yok, "yer" yazma'}.`);
+    else if (nasil && hedef === BEN) { if (nasil === 'uzat' || nasil === 'kulak') hedef = null; else dur(`${y} "${nasil}" ile eşya ele gelmez. Eline alsın istersen "cikar" veya "al" yaz.`); } else if (nasil === 'uzat' && hedef !== null && !(hedef in m.yanlar)) dur(`${y} "uzat" için "yer" yalnız bir yan karakterin adı olabilir: ${adlar(m.yanlar) || 'bu videoda yan karakter yok, "yer" yazma'}.`); else if (nasil === 'kulak' && hedef !== null) dur(`${y} "kulak" ile "yer" yazılmaz. "${esya}" karakterin kulağına gider.`);
+    if (nasil === 'kulak' && !(m.esyalar[esya]!.boy <= 1.6 * ESYA_BOYU.kucuk) /* boyu yazılmamış eşya ortaya yakındır */) dur(`${y} "${esya}" kulağa götürülmeyecek kadar büyük. "boy" değerini "kucuk" yap.`);
     if (nasil === 'degis' && !m.esyalar[esya]!.acik) dur(`${y} "${esya}" açılamaz, açık hâli tanımlı değil. Kağıtta açık hâli varsa "esyalar" içinde "acik" ile gözünü yaz.`); return { ...bosOlan(), an, esya, nasil, nereden, yer: hedef };
   }
   function esyaIlerle({ esya: e, nasil }: Olan, y: string) {
@@ -84,7 +85,8 @@ export function sahneOku(x: N, yer: string, soz: string, m: SahneMalzemesi, h: S
     const tutuyor = h.elde === e || h.ikinci === e; if (nasil === 'birak' && !tutuyor) dur(`${y} "${e}" elinde değil, bırakılamaz. Önce eline al: { "esya": "${e}", "nasil": "${yok ? 'cikar' : 'al'}" }`); if ((nasil === 'degis' || nasil === 'git') && yok) dur(`${y} "${e}" sahnede yok, ${nasil === 'git' ? 'gidemez' : 'açılamaz'}. Önce getir: { "esya": "${e}", "nasil": "cikar" }`);
     if (nasil === 'git') h.gelen.delete(e); else h.gelen.add(e); if (nasil === 'degis' || nasil === '') return;
     // İki el de doluysa öbür eldeki kalkar, yenisi onun yerine gelir
-    if (nasil === 'cikar' || nasil === 'al' || nasil === 'uzat') { if (tutuyor) return; if (!h.elde) h.elde = e; else { if (h.ikinci) h.gelen.delete(h.ikinci); h.ikinci = e; } } else if (h.elde === e) h.elde = ''; else if (h.ikinci === e) h.ikinci = '';
+    if (nasil === 'kulak' && (h.ikinci === e || (!tutuyor && h.elde))) dur(`${y} "${e}" kulağa gitmez, öbür elinde "${h.elde}" var. Önce onu bıraktır: { "esya": "${h.elde}", "nasil": "birak" }`);
+    if (nasil === 'cikar' || nasil === 'al' || nasil === 'uzat' || nasil === 'kulak') { if (tutuyor) return; if (!h.elde) h.elde = e; else { if (h.ikinci) h.gelen.delete(h.ikinci); h.ikinci = e; } } else if (h.elde === e) h.elde = ''; else if (h.ikinci === e) h.ikinci = '';
   }
 }
 

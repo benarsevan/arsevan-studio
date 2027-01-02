@@ -53,5 +53,5 @@ export interface AyakPozu { x: number; y: number; aci: number }
 export interface Poz {
   x: number; yon: 1 | -1; kalcaX: number; kalcaY: number; /** öne eğilme, derece */ govde: number; /** başın gövdeye göre eğimi; artı aşağı bakar */ bas: number; /** başın boyuna uzayıp basılması */ basEsne: number; /** gövdenin boyuna uzayıp basılması */ esne: number; /** yerden yükseklik */ zipla: number; /** omuzların kalkması */ omuzKalk: number;
   yakinKol: KolPozu<YakinEl>; uzakKol: KolPozu<UzakEl>; /** uzak ön kol gövdenin önünden geçer */ uzakOnde: boolean; yakin: AyakPozu; uzak: AyakPozu; /** yere oturunca yakın bacağın gövdenin önüne geçmesi, 0-1 */ yerde?: number;
-  duygu: Duygu; sekil: Sekil; /** konuşuyor; ifadeli yüz kendi ağzını bırakır */ konus: boolean; kirpik: boolean; /** kaşların kalkması, 0-1 */ kas: number; /** eşyayı tutan el; eşya hep yakın eldedir */ elde: 'yakin' | null;
+  duygu: Duygu; sekil: Sekil; /** konuşuyor; ifadeli yüz kendi ağzını bırakır */ konus: boolean; kirpik: boolean; /** kaşların kalkması, 0-1 */ kas: number; /** eşyayı tutan el; eşya hep yakın eldedir */ elde: 'yakin' | null; /** yakın elin boş hâlden eşya taşımaya geçişi, 0-1 */ tasima?: number;
 }
