@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit her PR'ı okuyup yorum yazar. Birleştirme kararını insan verir.
+language: tr
+tone_instructions: "Kısa ve sade Türkçe yaz. Önce sorunu, sonra etkisini ve çözümünü söyle. Övgü ve süs ekleme. Katkı verenlerin bir kısmı yeni başlıyor, terimi açıkla."
+
+reviews:
+  profile: chill
+  auto_review:
+    # Ücretsiz inceleme hakkı az, her push bir hak yiyor. Son hâline baktırmak için PR'a "@coderabbitai review" yaz.
+    auto_incremental_review: false
+  sequence_diagrams: false
+  in_progress_fortune: false
+  suggested_reviewers: false
+  path_filters:
+    - "!package-lock.json"
+    - "!**/*.webp"
+    - "!**/*.png"
+    - "!**/*.wav"
+  path_instructions:
+    - path: "{sunucu/**,vite.config.ts}"
+      instructions: |
+        Sunucu yalnız 127.0.0.1 adresini dinler. Dışarıya açan değişikliği bildir.
+        Dosya yolu kullanıcıdan veya komuttan geliyorsa program klasörünün dışına çıkamaz.
+        Giriş izni, anahtar ve kişisel veri günlüğe veya tarayıcı sayfasına gidemez.
+    - path: "{acilis/kutu.mjs,sunucu/cizimKutusu.ts}"
+      instructions: |
+        Yapay zekânın yazdığı çizim kodu Node'da çalışmaz, yalnız tarayıcıdaki kapalı kutuda çalışır.
+        Node'un --permission seçeneğini veya node:vm modülünü önerme, ikisinden de internete çıkan yol bulundu.
+    - path: "{acilis/**,*.cmd,*.sh,*.mjs}"
+      instructions: |
+        Program Windows, macOS ve Linux'ta açılır. Yalnız bir sistemde çalışan yolu, komutu ve kullanıcı mesajını bildir.
+    - path: "test/**"
+      instructions: |
+        Testte gerçek süre bekleme, sahte saat kullanılır. Kararsız sonuç verebilecek testi bildir.
+  finishing_touches:
+    autofix:
+      enabled: false
+    unit_tests:
+      enabled: false
+
+knowledge_base:
+  code_guidelines:
+    # AGENTS.md ve CLAUDE.md video yaptıran yapay zekânın tarifidir, kod kuralı değildir.
+    enabled: false
