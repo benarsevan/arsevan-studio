@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { userInfo } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { NODE, parcaIndir } from '../acilis/indir.mjs';
-import { IC_ADLAR, icAdlar, icSorunu, istekler, izle, kirikBaglar, klasorFarki } from './paketIci.mjs';
+import { IC_ADLAR, icAdlar, icerikYaz, icSorunu, istekler, izle, kirikBaglar, klasorFarki } from './paketIci.mjs';
 
 const kok = join(import.meta.dirname, '..'), cikti = join(kok, 'cikti'), paket = join(cikti, 'paket'), program = join(paket, 'program'), zip = join(cikti, 'Arsevan-Studio.zip');
 const calistir = (args) => { const s = spawnSync(process.execPath, args, { cwd: kok, stdio: 'inherit' }); if (s.status !== 0) { console.error(`Paket üretilmedi: ${args[0]} başarısız.`); process.exit(1); } };
@@ -27,6 +27,7 @@ if (await parcaIndir(NODE, { kok }) !== 'tamam') { console.error('Paket üretilm
 const nodeAdi = `node-v${NODE.surum}-win-x64`, nodeKlasoru = join(program, 'parcalar', `node-${NODE.surum}`), TAR = join(process.env.SystemRoot, 'System32', 'tar.exe'); mkdirSync(nodeKlasoru, { recursive: true });
 if (spawnSync(TAR, ['-xf', join(kok, 'parcalar', 'indirme', `node-${NODE.surum}.zip`), '--strip-components=1', `${nodeAdi}/node.exe`, `${nodeAdi}/LICENSE`], { cwd: nodeKlasoru, stdio: 'inherit' }).status !== 0) { console.error('Paket üretilmedi: Node.js açılamadı.'); process.exit(1); }
 const { name, version, type, engines } = JSON.parse(readFileSync(join(kok, 'package.json'), 'utf8')); writeFileSync(join(program, 'package.json'), `${JSON.stringify({ name, private: true, version, type, engines }, null, 2)}\n`);
+icerikYaz(paket, version, NODE.surum);
 
 /** Kişisel yol ve geliştirme dosyası pakete girmez. Girerse paket üretilmez. Komutların istediği dosya pakette yoksa da üretilmez. */
 const dosyalar = readdirSync(paket, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name)), sorunlar = [], ORNEK = /^cizim[\\/]ornek[\\/][^\\/]+\.mjs$/;

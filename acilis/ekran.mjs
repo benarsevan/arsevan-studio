@@ -14,6 +14,8 @@ const temizle = () => { if (process.stdout.isTTY) process.stdout.write('\x1b[2J\
 export function ekran(...satirlar) { temizle(); console.log(['', 'ARSEVAN STUDIO', '', ...satirlar].map((s) => (s ? `  ${s}` : '')).join('\n')); }
 /** Açıklamayı yazar ve çıkar. 43 kodu, Arsevan-Studio.cmd dosyasına "açıklama yazıldı, pencereyi açık tut" der. */
 export async function cik(...satirlar) { ekran(...satirlar); await new Promise((r) => { process.stdout.write('', r); }); process.exit(43); }
+/** Sunucunun bu kodla kapanması "güncelleme hazır, dosyaları değiştir ve yeniden aç" demektir. */
+export const YENIDEN_AC = 44;
 /** Hatada çıkar: önce sorun raporunu yazar, dosyanın adını da söyler. */
 export async function dur(...satirlar) { gunluk(satirlar.join(' ')); const yazildi = await import('./rapor.mjs').then((m) => m.raporYaz(satirlar.join(' ')), () => false); await cik(...satirlar, ...(yazildi ? ['', RAPOR_SOZU] : [])); }
 /** Hazır programın indirildiği yer ve sorunların yazıldığı herkese açık sayfa. Aynı sözler Arsevan-Studio.cmd, README.md ve OKU.txt dosyalarında da durur; test/paket.test.ts karşılaştırır. */

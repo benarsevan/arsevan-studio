@@ -10,13 +10,14 @@ import type { Rapor } from '../sunucu/denetim.ts';
 import type { KarakterOzeti } from '../sunucu/karakter.ts';
 import type { TaslakOzeti } from '../sunucu/taslak.ts';
 import type { SonVideo } from '../sunucu/video.ts';
+import type { SurumDurumu } from '../sunucu/guncelle.ts';
 import type { YaziDurumu } from '../sunucu/yazi.ts';
 import type { ChatgptDurumu } from '../sunucu/baglanti/chatgpt.ts';
 import type { ServisDurumu } from '../sunucu/baglanti/servisler.ts';
 import type { SohbetDurumu } from '../sunucu/yardimci/tur.ts';
 import type { HaritaParcasi } from './ses/harita.ts';
 import type { Kelime } from './ses/kelime.ts';
-export type { KarakterOzeti, Rapor, SonVideo, TaslakOzeti, YaziDurumu };
+export type { KarakterOzeti, Rapor, SonVideo, SurumDurumu, TaslakOzeti, YaziDurumu };
 /** Bu sekmenin adı. Sunucu, eski kalan sekmenin yeni kaydın üstüne yazmasını bununla önler. */
 export const SEKME = crypto.randomUUID();
 
@@ -45,7 +46,7 @@ export const api = {
   /** Sıradaki adım; taslak boşsa yeni video içindir. kukla: karakter parça kağıtlarından oynuyor; hazır kahramanda bunu yalnız sayfa bilir. */ adim: (taslak: string, kukla: boolean) => js<AdimDurumu>(iste(`adim/${taslak}?kukla=${+kukla}`)),
   /** Kişi var olan bir videoya geçti; yapay zekâ da onunla çalışır. */ gec: (id: string) => iste(`taslak/${id}/gec`, 'POST'),
   videoyuGoster: (taslak: string) => iste(`taslak/${taslak}/klasor`, 'POST'), karakterler: () => js<KarakterOzeti[]>(iste('karakter')), karakterYaz: (id: string, g: { ad?: string; ayar?: KuklaAyari }) => iste(`karakter/${id}`, 'PUT', g), karakterVideo: (id: string) => js<Proje>(iste(`karakter/${id}/video`, 'POST')), karakterKoy: (id: string, taslak: string) => js<Pick<KarakterOzeti, 'ad' | 'ayar' | 'klasor' | 'cizim'>>(iste(`karakter/${id}/koy/${taslak}`, 'POST')), karakterKlasoru: (id: string) => iste(`karakter/${id}/klasor`, 'POST'), karakterDosya: async (id: string, ad: string) => (await iste(`karakter/${id}/dosya/${ad}`)).blob(),
-  /** Çalışandan yeni bir sürüm varsa numarası. */ yeniSurum: async () => (await js<{ yeni: string | null }>(iste('surum'))).yeni,
+  surum: () => js<SurumDurumu>(iste('surum')), surumIndir: () => js<SurumDurumu>(iste('surum/indir', 'POST')), surumKur: () => iste('surum/kur', 'POST'), /** Program kapanıp yeniden açıldı mı; açılana kadar false döner. */ yenidenAcildi: belirtecYenile,
   yaziDurumu: () => js<YaziDurumu>(iste('yazi')), yaziIndir: () => js<YaziDurumu>(iste('yazi/indir', 'POST')), yaziDur: () => iste('yazi/dur', 'POST'),
   videoBaslat: (taslak: string, fps: Fps, kareler: number, tur: KareTuru, olcek: Olcek) => js<{ id: string }>(iste('video', 'POST', { taslak, fps, kareler, tur, olcek })), videoSes: (id: string, wav: Uint8Array) => iste(`video/${id}/ses`, 'PUT', wav), videoKare: (id: string, sira: number, b: Blob) => iste(`video/${id}/kare?sira=${sira}`, 'POST', b),
   /** Kareyi kendi yollayan işçi için adres ve başlıklar. */ kareIstegi: (id: string, sira: number) => ({ adres: `/api/video/${id}/kare?sira=${sira}`, basliklar: { 'X-Arsevan-Belirtec': belirtec } }),

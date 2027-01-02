@@ -2,7 +2,7 @@
   "name": "arsevan-studio",
   "private": true,
   "license": "MIT",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Kendi karakterini konuşturan, yerelde çalışan dikey video stüdyosu",
   "type": "module",
   "engines": {
