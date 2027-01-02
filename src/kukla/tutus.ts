@@ -32,6 +32,14 @@ export function gosterAcisi(k: Kukla, esya: TutulanOlcu = { en: 0.055 * k.boy, u
 export function tut(k: Kukla, z0: Poz, tutus: Tutus, { w = 1, el: yan = 'yakin', esya }: { w?: number; el?: Yan; esya?: TutulanOlcu } = {}): Poz {
   if (w <= 0) return z0; const t = TUTUS_ACISI[tutus], [omuz, dirsek] = tutus === 'goster' ? gosterAcisi(k, esya, yan) : [t.omuz, t.dirsek]; return kolaVer({ ...z0, govde: z0.govde + t.govde * w }, yan, omuz, dirsek, yan === 'uzak' ? 90 : t.el, w);
 }
+/** Kulağa giden elin yönü: parmaklar yukarı ve az geriye bakar. */
+const KULAK_EL = 200;
+/** Yakın eldeki küçük eşyayı yüzün yanına, kulakla ağzın arasına götürür; yakın göz açıkta kalır. Baş eğilince el onunla gelir. w: 0 kendi pozunda, 1 kulakta. */
+export function kulagaTut(k: Kukla, z: Poz, w: number, en = 0.045 * k.boy): Poz {
+  if (w <= 0) return z; const b = k.baslar.get('sakin')!, goz = (b.kas?.goz ?? b.cene - 0.4 * b.boy) - b.boyun[1], a = ((z.govde + z.bas) * Math.PI) / 180, s = k.basOlcek, x = Math.min(-0.12 * b.onu[0], b.goz ? b.goz.x - b.boyun[0] : 0), y = ara(goz, b.ceneUcu[1], 0.6), { boyun, yakinKol: { kok, el, u } } = iskelet(k, { ...z, yakinKol: { ...z.yakinKol, el: 'kavra' } }), yer: Nokta = [boyun[0] + s * (x * Math.cos(a) - y * Math.sin(a)), boyun[1] + s * (x * Math.sin(a) + y * Math.cos(a))], [l1, l2] = kemik(u), pay = el.on - Math.min(en / 2, el.on * 0.95);
+  /* bilek sınırına yarım adımlarla yaklaşır; tam adımda iki çözüm arasında gidip gelir ve el titrer */ let yon = KULAK_EL, c = { ust: 0, alt: 0 }; for (let n = 0; n < 14; n++) { c = coz(kok, git(yer, yon, -pay), l1, l2, -1); if (c.ust < -90) c = { ust: c.ust + 360, alt: c.alt + 360 }; /* el omzun arkasına geçince açı ters dönmez */ yon = ara(yon, kis(KULAK_EL, c.alt - BILEK, c.alt + BILEK), 0.5); }
+  const o = z.yakinKol; return { ...z, yakinKol: { omuz: ara(o.omuz, c.ust + z.govde, w), dirsek: ara(o.dirsek, c.alt - c.ust, w), bilek: ara(o.bilek, yon - c.alt, w), el: w > 0.4 ? 'kavra' : o.el, ayna: w > 0.4 ? false : o.ayna } };
+}
 /** Boştaki eli kendi dizinin üstüne koyar. */
 function dizeDaya(k: Kukla, z: Poz, yan: Yan, w: number): Poz {
   if (w <= 0) return z; const i = iskelet(k, z), b = i[`${yan}Bacak`], kol = i[`${yan}Kol`], [l1, l2] = kemik(kol.u), diz = git(b.kok, b.aci[0], kemik(k[`${yan}Bacak`])[0]), s = coz(kol.kok, [diz[0], diz[1] - 0.05 * k.boy], l1, l2 + avuc(kol.u), -1), a = z[`${yan}Kol`]; return { ...z, [`${yan}Kol`]: { ...a, omuz: ara(a.omuz, s.ust + z.govde, w), dirsek: ara(a.dirsek, Math.min(150, s.alt - s.ust), w), bilek: ara(a.bilek, 0, w) } };

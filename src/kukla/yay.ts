@@ -6,10 +6,10 @@ export function yayla(t: number, frekans: number, sonum: number): number {
   if (t <= 0) return 0; const w = 2 * Math.PI * frekans; if (sonum >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
   const wd = w * Math.sqrt(1 - sonum * sonum); return 1 - Math.exp(-sonum * w * t) * (Math.cos(wd * t) + ((sonum * w) / wd) * Math.sin(wd * t));
 }
-export interface Basamak { ms: number; deger: number }
+export interface Basamak { ms: number; deger: number; /** bu basamağa varış hızının çarpanı, yazılmazsa 1 */ hiz?: number }
 /** Basamaklı hedefi yayla izler. gecikme: uzuvlar aynı anda kalkmaz (ms). */
 export function izle(l: readonly Basamak[], ms: number, frekans = 2.6, sonum = 0.72, gecikme = 0): number {
-  let v = l[0]?.deger ?? 0; for (let i = 1; i < l.length; i++) { const { ms: an, deger } = l[i]!, fark = deger - l[i - 1]!.deger; if (fark) v += fark * yayla((ms - an - gecikme) / 1000, frekans, sonum); } return v;
+  let v = l[0]?.deger ?? 0; for (let i = 1; i < l.length; i++) { const { ms: an, deger, hiz = 1 } = l[i]!, fark = deger - l[i - 1]!.deger; if (fark) v += fark * yayla((ms - an - gecikme) / 1000, frekans * hiz, sonum); } return v;
 }
 /** Bir kez gelip geçen vuruş: hızlı çıkar, yavaş iner. */
 export function vurus(t: number, cikis: number, inis: number): number { if (t <= 0) return 0; if (t < cikis) { const u = t / cikis; return u * u * (3 - 2 * u); } const u = kis((t - cikis) / inis); return 1 - u * u * (3 - 2 * u); }

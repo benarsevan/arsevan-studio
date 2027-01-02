@@ -2,9 +2,9 @@
 import { type ElYeri, golgeCiz, iskelet, kuklaCiz, type KuklaYeri } from '../kukla/ciz.ts';
 import { kalcaYuksekligi, kuklaPozu } from '../kukla/poz.ts';
 import { type BuyukEsya, kucakEsyasi, kucakla, type Kucak, kucakSiniri, kucakX, tasimaTuru } from '../kukla/kucak.ts';
-import type { Kukla, KuklaAyari, KuklaSesi, Nokta, Poz, Yan } from '../kukla/tur.ts';
+import type { KolPozu, Kukla, KuklaAyari, KuklaSesi, Nokta, Poz, Yan } from '../kukla/tur.ts';
 import { otur, oturakUygun, oturakX, oturmaTuru } from '../kukla/otur.ts';
-import { erisim, tut, type TutulanOlcu, yerdenAl } from '../kukla/tutus.ts';
+import { erisim, kulagaTut, tut, type TutulanOlcu, yerdenAl } from '../kukla/tutus.ts';
 import { kemik } from '../kukla/uzuv.ts';
 import { yanKes, yanKirpar, type YanResmi, yanYuzu } from '../kukla/yanKisi.ts';
 import { salin } from '../kukla/yay.ts';
@@ -90,12 +90,14 @@ function gosterir(h: OyunHazir, z: Poz, w: number, iki: boolean, ms: number): Po
 }
 /** Uzak kolu yanına indirir; eşya gösterilirken öbür el havada kalmaz. geri: kolun gövdenin arkasına çekildiği açı. */
 function uzakDinlen(h: OyunHazir, z: Poz, w: number, geri = 0): Poz { const a = z.uzakKol, b = { ...h.duran.uzakKol, omuz: h.duran.uzakKol.omuz - geri }; return { ...z, uzakKol: { ...(w > 0.5 ? b : a), omuz: ara(a.omuz, b.omuz, w), dirsek: ara(a.dirsek, b.dirsek, w), bilek: ara(a.bilek, b.bilek, w) } }; }
+/** Öne kalkan kolun dirseği düz durmaz, omuz kalktıkça az kırılır. Bağlı kolun dirseği geriye büküktür; o kol çözülürken de açı yavaş değişir. */
+export function dirsegiKir<K extends { omuz: number; dirsek: number }>(a: K): K { const w = yumusak(28, 60, a.omuz); if (w <= 0) return a; const d = ara(a.dirsek, (a.dirsek + Math.hypot(a.dirsek, 26)) / 2, w); return { ...a, omuz: a.omuz - (d - a.dirsek) * 0.45, dirsek: d }; }
 /** Öne kalkan boş kolun dirseği düz durmaz. El öndeki kişinin üstüne binecekse kol dirsekten toplanır. Eşya tutan kol kendi tutuşunda kalır. */
 function kollariToparla(h: OyunHazir, z0: Poz, ms: number): Poz {
   const k = h.kukla, olcek = BEN_BOY / k.boy, x = z0.x * olcek, onler = yandakiler(h, ms).map(([ad, y]) => ((y - x) * z0.yon - yanYarisi(h, ad)) / olcek).filter((d) => d > -0.1 * k.boy), sinir = Math.max(0.17 * k.boy, Math.min(Infinity, ...onler) - 0.012 * k.boy); let z = z0;
   for (const kol of ['uzakKol', 'yakinKol'] as const) {
     if (eldekiler(h, ms).some((e) => kolAdi(eli(e.iki)) === kol)) continue;
-    const a0 = z[kol], az = 13 * yumusak(28, 60, a0.omuz); if (az > 0) { const d = (a0.dirsek + Math.sqrt(a0.dirsek * a0.dirsek + 4 * az * az)) / 2; z = { ...z, [kol]: { ...a0, omuz: a0.omuz - (d - a0.dirsek) * 0.45, dirsek: d } }; }
+    z = { ...z, [kol]: dirsegiKir<KolPozu>(z[kol]) };
     const a = z[kol], topla = (t: number): Poz => { const omuz = ara(a.omuz, 4, t), dirsek = ara(a.dirsek, 100, t); return { ...z, [kol]: { ...a, omuz, dirsek, bilek: ara(a.bilek, kis(a.omuz + a.dirsek + a.bilek - omuz - dirsek, -34, 34), yumusak(0, 0.2, t)) } }; };
     const tasan = (p: Poz) => { const { u, el } = iskelet(k, p)[kol]; return el.bilek[0] + Math.max(0, Math.sin((el.aci * Math.PI) / 180)) * (u.boy - u.uc[1]) - sinir; };
     if (tasan(z) > 0) { let p = 0, q = 1; for (let n = 0; n < 9; n++) { const t = (p + q) / 2; if (tasan(topla(t)) > 0) p = t; else q = t; } z = topla(q); /* toplanan el de sığmıyorsa uzak kol yanına iner */ const kalan = q === 1 ? tasan(z) : 0; if (kalan > 0 && kol === 'uzakKol') z = uzakDinlen(h, z, yumusak(0, 0.05 * k.boy, kalan)); }
@@ -111,6 +113,7 @@ function benPozu(h: OyunHazir, ms: number): Poz {
   for (const u of o.oturma) { const w = yumusak(u.bas, u.bas + OTURMA, ms) * (1 - yumusak(0, OTURMA, ms - u.son)); if (w > 0) z = oturt(k, z, u.y / olcek, w, u.dik); }
   const ikiDolu = o.ikinci.some((u) => ms >= u.bas - 300 && ms < u.son + 320), ver = (tutus: 'belde' | 'uzat', w: number, iki: boolean) => { const esya = tutulan(h, iki, ms); z = tut(k, z, tutus, { w, el: eli(iki), ...(esya && { esya }) }); };
   for (const u of o.ikinci) { const w = yumusak(u.bas - 300, u.bas - 20, ms) * (1 - yumusak(0, 320, ms - u.son)); if (w > 0) ver('belde', w, true); }
+  for (const { bas, son } of o.kulakta) { const w = yumusak(bas, bas + 480, ms) * (1 - yumusak(0, 380, ms - son)); if (w > 0) z = kulagaTut(k, z, w, tutulan(h, false, ms)?.en); }
   for (const { bas, son, iki } of o.uzatma) { const w = yumusak(bas, bas + 360, ms) * (1 - yumusak(-120, 240, ms - son)); if (w > 0) ver('uzat', w, iki); }
   for (const { bas, son, iki } of o.sunum) { const w = yumusak(bas, bas + 420, ms) * (1 - yumusak(-120, 260, ms - son)); if (w > 0) z = gosterir(h, !iki && !ikiDolu ? uzakDinlen(h, z, w, 16) : z, w, iki, ms); }
   // Yere uzanırken gövde eğilir ve dizler bükülür; kol sınırında kalır
