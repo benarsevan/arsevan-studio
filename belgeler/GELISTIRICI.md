@@ -85,7 +85,7 @@ src/ekranlar/sohbet.ts → sunucu/yardimci/sohbet.ts ──→ ChatGPT (sunucu/b
 | `npm run gelistir` | Geliştirme sunucusunu açar |
 | `npm run derle` | Tipleri denetler ve sayfayı derler |
 | `npm run paketle` | Dağıtılacak `cikti/Arsevan-Studio.zip` dosyasını üretir |
-| `npm run paket-dene` | Üretilen ZIP'i yeni bir klasörde açar, sahte mikrofonla video yapar ve GEÇTİ veya KALDI yazar. `-- --tam` eklenirse FFmpeg gerçekten iner |
+| `npm run paket-dene` | Üretilen ZIP'i yeni bir klasörde açar, sahte mikrofonla video yapar ve GEÇTİ veya KALDI yazar. `-- --tam` eklenirse FFmpeg gerçekten iner. `-- --guncelle` eklenirse program önce kendini sahte bir yeni sürüme günceller, videoyu o sürüm yapar |
 | `npm start` | Programı bilgisayardaki Node.js ile açar |
 | `npm test` | Birim testlerini koşar |
 | `npm run test:ekran` | Derlenmiş programı Chrome veya Edge'de baştan sona dener ve MP4 üretir |

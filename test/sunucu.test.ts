@@ -17,6 +17,7 @@ import { Adimlar } from '../sunucu/adim.ts';
 import { Ajan } from '../sunucu/ajan.ts';
 import { apiKur } from '../sunucu/api.ts';
 import { diskDoldu } from '../sunucu/ffmpeg.ts';
+import type { Guncelleme } from '../sunucu/guncelle.ts';
 import { Gemini } from '../sunucu/gemini/istemci.ts';
 import { BELIRTEC } from '../sunucu/guvenlik.ts';
 import { Taslaklar, yerineKoy } from '../sunucu/taslak.ts';
@@ -62,11 +63,16 @@ describe('video işi', () => {
   it.each([['Yorgun Kedi Şakir', 'Yorgun Kedi Şakir'], ['  a/b:c?*"<>|\\ ', 'abc'], ['', 'Videom'], ['...', 'Videom']])('dosya adı: %j', (ad, bas) => { expect(videoAdi(ad, new Date(2026, 11, 29, 2, 5, 9))).toBe(`${bas} 29 Aralık 02.05.09.mp4`); });
 });
 describe('yerel sunucu sınırı', () => {
-  let s: Server, port: number, ajan: Ajan, /** sunucunun son istekteki işi */ son: Promise<unknown>; const ANAHTAR = 'sahte-anahtar-0123456789abcdef';
-  beforeEach(async () => { let api: ReturnType<typeof apiKur>; s = createServer((i, y) => { son = api(i, y); }); await new Promise<void>((r) => { s.listen(0, '127.0.0.1', r); }); port = (s.address() as AddressInfo).port; ajan = new Ajan(1, join(kok, 'isler'), null, () => 7000); api = apiKur({ port, veri: kok, gemini: new Gemini('http://127.0.0.1:1'), ajan, sistem: 'darwin' }); goster.mockReset(); });
+  let s: Server, port: number, ajan: Ajan, api: ReturnType<typeof apiKur>, /** sunucunun son istekteki işi */ son: Promise<unknown>; const ANAHTAR = 'sahte-anahtar-0123456789abcdef';
+  beforeEach(async () => { s = createServer((i, y) => { son = api(i, y); }); await new Promise<void>((r) => { s.listen(0, '127.0.0.1', r); }); port = (s.address() as AddressInfo).port; ajan = new Ajan(1, join(kok, 'isler'), null, () => 7000); api = apiKur({ port, veri: kok, gemini: new Gemini('http://127.0.0.1:1'), ajan, sistem: 'darwin' }); goster.mockReset(); });
   afterEach(() => new Promise<void>((r) => { s.closeAllConnections(); s.close(() => r()); }));
   const iste = (yol: string, o: { metot?: string; basliklar?: Record<string, string>; govde?: string } = {}) => new Promise<{ durum: number; metin: string }>((tamam, hata) => { const i = request({ host: '127.0.0.1', port, path: yol, method: o.metot ?? 'GET', headers: o.basliklar ?? {} }, (y) => { let m = ''; y.on('data', (d: Buffer) => { m += d; }); y.on('end', () => tamam({ durum: y.statusCode!, metin: m })); }); i.on('error', hata); i.end(o.govde); });
   const B = { 'X-Arsevan-Belirtec': BELIRTEC };
+  it('süren iş varken güncelleme kurulmaz; iş bitince cevap gittikten sonra program kapanıp açılır', async () => {
+    const kur = vi.fn(), yenidenAc = vi.fn(), yazici = { calisiyor: true }; api = apiKur({ port, veri: kok, ajan, yazici: yazici as unknown as Yazici, guncelleme: { kur } as unknown as Guncelleme, yenidenAc }); const bas = () => iste('/api/surum/kur', { metot: 'POST', basliklar: B });
+    expect(JSON.parse((await bas()).metin)).toMatchObject({ kod: 'ARS-904' }); yazici.calisiyor = false; const komut = ajan.al('a', { komut: 'kontrol' }); expect(JSON.parse((await bas()).metin)).toMatchObject({ kod: 'ARS-904' }); const is = (await ajan.iste(new AbortController().signal))!; await ajan.sonuc({ id: is.id, s: { tamam: true, metin: '' } }); await komut;
+    expect(kur).not.toHaveBeenCalled(); expect(yenidenAc).not.toHaveBeenCalled(); expect((await bas()).durum).toBe(200); expect(kur).toHaveBeenCalledOnce(); expect(yenidenAc).toHaveBeenCalledOnce();
+  });
   it('disk dolunca kişiye yer açması söylenir, dosyayı suçlayan söz söylenmez', async () => {
     const yaz = vi.spyOn(Taslaklar.prototype, 'yarat').mockRejectedValue(Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' })), c = await iste('/api/taslak', { metot: 'POST', govde: '{}', basliklar: B }); yaz.mockRestore(); expect(c.durum).toBe(507); expect(JSON.parse(c.metin)).toMatchObject({ kod: 'ARS-106' }); expect(HATALAR['ARS-106'].join(' ')).toContain('yer aç');
     expect(diskDoldu(new Error('av_interleaved_write_frame(): No space left on device'))).toBe(true); for (const h of [null, new Error('EACCES'), Object.assign(new Error('x'), { code: 'EBUSY' })]) expect(diskDoldu(h)).toBe(false);

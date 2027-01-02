@@ -56,6 +56,10 @@ Ekrandaki mesajın altındaki "Ayrıntı" bölümünde bir kod yazar. Kodu bu sa
 | ARS-806 | Bu servise bağlanılamadı. | Biraz sonra yeniden dene. Kendin eklediysen adresini kontrol et. |
 | ARS-807 | Servisin girişi kapanmış. | Yukarıdaki Bağlantılar’a gir, servisi yeniden bağla. |
 | ARS-808 | Yardımcın hâlâ çalışıyor. | Bitmesini bekle veya "Durdur"a bas. |
+| ARS-901 | Yeni sürüm inemedi. | Şimdiki sürüm çalışmaya devam eder. İnternetini kontrol et, sonra yeniden dene. |
+| ARS-902 | Yeni sürüm için diskte yer yok. | Bilgisayarında en az 1 GB yer aç, sonra yeniden dene. Şimdiki sürüm çalışmaya devam eder. |
+| ARS-903 | Yeni sürüm kurulamadı. | Eski sürümle devam edebilirsin, yaptıkların duruyor. Yeniden dene. Yine olmazsa yeni sürümü arsevan.studio/indir sayfasından indir. |
+| ARS-904 | Programda süren bir iş var. | Bitmesini bekle, sonra güncelle. |
 
 ## macOS ve Linux
 

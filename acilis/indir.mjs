@@ -1,7 +1,7 @@
 /** Programın kullandığı hazır parçaları resmî adresinden "parcalar" klasörüne indirir. Özeti tutmayan dosya açılmaz. */
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, mkdirSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cubuk, dur, ekran, gunluk, KOK, PARCALAR } from './ekran.mjs';
 import { acilisSozleri } from './sozler.mjs';
@@ -72,3 +72,8 @@ export async function yaziHazirla({ kok = KOK, ilerle = () => undefined, sinyal,
 }
 /** Hazırlık bitince inen ZIP'leri siler, yalnız kendi indirdiklerini. */
 export function indirileniSil() { for (const p of [NODE, FFMPEG]) rmSync(join(KOK, inen(p)), { force: true }); }
+/** Yeni sürüme geçince gereksiz kalanları siler: eski sürümün parçaları, biten veya yarım kalan güncelleme. Silinemeyen sonraki açılışa kalır. */
+export function eskileriSil(klasor = PARCALAR) {
+  const gereken = [NODE, FFMPEG, WHISPER].map((p) => `${p.ad}-${p.surum}`), liste = (...y) => { try { return readdirSync(join(klasor, ...y)); } catch { return []; } }, sil = (...y) => { try { rmSync(join(klasor, ...y), { recursive: true, force: true }); } catch { /* dosya kullanımda */ } };
+  for (const ad of liste()) if (ad === 'guncelleme' || (/^(node|ffmpeg|whisper)-/.test(ad) && !gereken.includes(ad))) sil(ad); for (const ad of liste('indirme')) if (ad.startsWith('arsevan-studio-')) sil('indirme', ad);
+}

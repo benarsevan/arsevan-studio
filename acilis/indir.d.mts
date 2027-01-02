@@ -9,3 +9,4 @@ export function parcaIndir(p: Parca, o?: { kok?: string; basla?: (once: number) 
 export function yaziKlasoru(kok?: string): string;
 export function yaziHazirMi(kok?: string): boolean;
 export function yaziHazirla(o?: { kok?: string; ilerle?: (inen: number) => void; sinyal?: AbortSignal; parcalar?: [Parca, Parca] }): Promise<IndirmeSonucu>;
+export function eskileriSil(klasor?: string): void;

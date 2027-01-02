@@ -29,19 +29,29 @@ set "NODE=node"
 node --version >nul 2>nul
 if errorlevel 1 goto kaynak
 :ac
-"%NODE%" baslat.mjs
-set "SONUC=%errorlevel%"
-if "%SONUC%"=="0" goto son
-rem 43: baslat.mjs açıklamayı kendisi yazdı, pencere açık kalsın.
-if "%SONUC%"=="43" goto bekle
-
-"%NODE%" acilis\rapor.mjs --yaz >nul 2>nul
-call :baslik
-echo   Arsevan Studio kendiliğinden kapandı. Yaptıkların silinmedi.
-echo   Yeniden açmak için Arsevan-Studio dosyasına çift tıkla.
-echo.
-if exist "%RAPOR%" echo   Sorun sürerse https://github.com/benarsevan/arsevan-studio/issues adresine yaz, bu klasördeki SORUN-RAPORU.txt dosyasını da ekle. GitHub hesabı gerekir, yazdığını herkes görür.
-goto bekle
+rem Program güncellenince bu dosya da değişir. Windows aşağıdaki parantezi baştan sona okur ve bir daha dosyaya dönmez.
+rem Bu yüzden parantezin içinde goto ve call kullanılmaz, her yol exit ile biter.
+set "KUR=parcalar\guncelleme\kur.mjs"
+(
+  if exist "%KUR%" "%NODE%" "%KUR%"
+  "%NODE%" baslat.mjs && (popd & exit /b 0)
+  rem 43: baslat.mjs açıklamayı kendisi yazdı, pencere açık kalsın.
+  if errorlevel 43 if not errorlevel 44 (echo. & echo   Bu pencereyi kapatmak için bir tuşa bas. & pause >nul & popd & exit /b 1)
+  "%NODE%" acilis\rapor.mjs --yaz >nul 2>nul
+  cls
+  echo.
+  echo   ARSEVAN STUDIO
+  echo.
+  echo   Arsevan Studio kendiliğinden kapandı. Yaptıkların silinmedi.
+  echo   Yeniden açmak için Arsevan-Studio dosyasına çift tıkla.
+  echo.
+  if exist "%RAPOR%" echo   Sorun sürerse https://github.com/benarsevan/arsevan-studio/issues adresine yaz, bu klasördeki SORUN-RAPORU.txt dosyasını da ekle. GitHub hesabı gerekir, yazdığını herkes görür.
+  echo.
+  echo   Bu pencereyi kapatmak için bir tuşa bas.
+  pause >nul
+  popd
+  exit /b 1
+)
 
 :zip
 call :baslik
@@ -88,7 +98,3 @@ echo   Bu pencereyi kapatmak için bir tuşa bas.
 pause >nul
 popd
 exit /b 1
-
-:son
-popd
-exit /b 0

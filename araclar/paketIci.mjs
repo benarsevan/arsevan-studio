@@ -1,5 +1,6 @@
 /** Paketteki programın çalışırken istediği ama pakette olmayan dosyalar. Komutlar, açılış ve sunucu buradan geçer; eksik varsa ZIP üretilmez. */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
 export const GIRISLER = ['baslat.mjs', 'studio.mjs', 'sunucu/ana.ts'];
@@ -19,8 +20,13 @@ export function icSorunu(ic, kisisel = [], adlar = []) {
 }
 /** Belgelerdeki göreli bağlantılardan klasörde karşılığı olmayanlar. */
 export const kirikBaglar = (kok, belgeler) => belgeler.flatMap((b) => [...readFileSync(join(kok, b), 'utf8').matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]).filter((y) => !/^([a-z]+:|#)/i.test(y) && !existsSync(join(kok, dirname(b), decodeURI(y.split('#')[0])))).map((y) => `${b.replaceAll('\\', '/')} → ${y}`));
+const liste = (k) => (existsSync(k) ? readdirSync(k, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => relative(k, join(d.parentPath, d.name)).replaceAll('\\', '/')) : []);
+/** Paketin dosya listesi ve özetleri. Güncelleme inen paketi bununla denetler, eski sürümden kalan dosyayı ve kişinin değiştirdiğini bununla bulur. Node.js ayrı klasördedir, listeye girmez. */
+export function icerikYaz(paket, surum, node) {
+  const yol = join(paket, 'program', 'icerik.json'), dosyalar = Object.fromEntries(liste(paket).filter((y) => y !== 'program/icerik.json' && !y.startsWith('program/parcalar/')).sort().map((y) => [y, createHash('sha256').update(readFileSync(join(paket, y))).digest('hex')])); writeFileSync(yol, `${JSON.stringify({ surum, node, dosyalar }, null, 1)}\n`);
+}
 /** İki klasörün farkı: kaynakta olup kopyada olmayan, kopyada fazla olan veya içi farklı dosyalar. */
 export function klasorFarki(kaynak, kopya) {
-  const liste = (k) => (existsSync(k) ? readdirSync(k, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => relative(k, join(d.parentPath, d.name)).replaceAll('\\', '/')) : []), a = liste(kaynak), b = liste(kopya);
+  const a = liste(kaynak), b = liste(kopya);
   return [...a.filter((x) => !b.includes(x)).map((x) => `eksik: ${x}`), ...b.filter((x) => !a.includes(x)).map((x) => `fazla: ${x}`), ...a.filter((x) => b.includes(x) && !readFileSync(join(kaynak, x)).equals(readFileSync(join(kopya, x)))).map((x) => `farklı: ${x}`)];
 }

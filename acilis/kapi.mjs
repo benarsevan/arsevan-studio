@@ -22,12 +22,16 @@ export async function acikOlan(ilk, { klasor = KOK, veri = veriYolu() } = {}) {
   const y = l.find((x) => x.ayni) ?? l.find((x) => !x.kayit || x.kayit === kimlik(veri)); return y ? { adres: y.adres, ayni: y.ayni, pencere: y.pencere } : null;
 }
 export async function bosKapi(ilk) { for (const p of adaylar(ilk)) if (await dene(p)) return p; return dene(0); }
+/** Bu süreç kilidi aldıysa onun borusu. */
+let kilit = null;
 /** Bu klasördeki programı tek pencere açar. Kilit bir adlandırılmış borudur: süreç kapanınca Windows onu kendisi bırakır, açılan tarayıcı da devralamaz.
  * Döner: kilit alındıysa null, alınamadıysa açık olan programın adresi (henüz açılıyorsa boş söz). Boru, bağlanana adresi() sonucunu yazar. */
 export const kilitle = (adresi, ad = BORU) => new Promise((r) => {
   if (process.platform !== 'win32') { r(null); return; }
-  const s = createServer((c) => { c.on('error', () => {}); c.end(adresi()); }); s.on('error', () => { void kilitSor(ad).then((d) => r(d === undefined ? '' : d)); }); s.listen(ad, () => { s.unref(); r(null); });
+  const s = createServer((c) => { c.on('error', () => {}); c.end(adresi()); }); s.on('error', () => { void kilitSor(ad).then((d) => r(d === undefined ? '' : d)); }); s.listen(ad, () => { s.unref(); kilit = s; r(null); });
 });
+/** Kilidi bırakır. Güncellenen program yerini yeni sürüme verirken çağırır. */
+export const kilitBirak = () => new Promise((r) => { if (kilit) kilit.close(() => r()); else r(); });
 /** Kilidi almadan sorar. Döner: bu klasördeki programın adresi, daha hazırlanıyorsa boş söz, program yoksa null, sorulamadıysa undefined. */
 export const kilitSor = (ad = BORU) => new Promise((r) => {
   if (process.platform !== 'win32') { r(null); return; } let y = '', son = ''; const c = connect(ad); c.setTimeout(1500, () => c.destroy());

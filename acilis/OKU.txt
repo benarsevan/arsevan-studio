@@ -36,4 +36,4 @@ Sayfayı kapattıysan Arsevan-Studio dosyasına yeniden çift tıkla, yaptıklar
 Programı kapatmak için siyah pencereyi kapat.
 Sorun sürerse https://github.com/benarsevan/arsevan-studio/issues adresine yaz, bu klasördeki SORUN-RAPORU.txt dosyasını da ekle. GitHub hesabı gerekir, yazdığını herkes görür. Sesin ve yazdıkların raporda yoktur.
 Bu klasörü silmeden önce dosyalar, karakterler ve videolar klasörlerini başka yere kopyala, yoksa onlar da silinir.
-Yeni sürüme geçerken yeni ZIP'i ayrı bir klasöre ayıkla, bu üç klasörü oraya kopyala. Kayıtların kendiliğinden gelir.
+Yeni sürüm çıkınca programın üstünde "Yeni sürüm çıktı, güncelle" yazar. Ona bas, program kendini yeniler. Yaptıkların durur.
