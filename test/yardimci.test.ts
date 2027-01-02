@@ -11,7 +11,7 @@ const { tarayiciYokSozu, yardimci } = await import('../src/yardimci.ts');
 
 it("tarayıcı yokken çıkan söz sisteme göredir; Windows'ta Edge, macOS ve Linux'ta Chrome kurdurur", () => {
   expect(tarayiciYokSozu('win32')).toBe('Bilgisayarda Edge veya Chrome bulunamadı. Çizim için Microsoft Edge kur.');
-  for (const sistem of ['darwin', 'linux']) expect(tarayiciYokSozu(sistem)).toBe('Bilgisayarda Chrome, Edge veya Chromium bulunamadı. Çizim için Google Chrome kur.');
+  for (const sistem of ['darwin', 'linux']) expect(tarayiciYokSozu(sistem)).toBe('Bilgisayarda Chrome, Edge, Chromium veya Firefox bulunamadı. Çizim için Google Chrome kur.');
 });
 it('sunucu tarayıcı yok demedikçe sayfa tarayıcıyı var sayar', async () => {
   expect(yardimci.tarayici).toBe(true); await yardimci.al(); expect(yardimci.tarayici).toBe(true); expect(yardimci.sistem).toBe('darwin');

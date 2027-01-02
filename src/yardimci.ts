@@ -22,7 +22,7 @@ class Yardimci extends EventTarget {
 }
 export const yardimci = new Yardimci();
 /** Tarayıcı yokken giriş düğmesinin üstünde duran söz; sunucu/ajan.ts içindeki çizim hatası gibi sisteme göre yazılır. */
-export const tarayiciYokSozu = (sistem: string): string => (sistem === 'win32' ? 'Bilgisayarda Edge veya Chrome bulunamadı. Çizim için Microsoft Edge kur.' : 'Bilgisayarda Chrome, Edge veya Chromium bulunamadı. Çizim için Google Chrome kur.');
+export const tarayiciYokSozu = (sistem: string): string => (sistem === 'win32' ? 'Bilgisayarda Edge veya Chrome bulunamadı. Çizim için Microsoft Edge kur.' : 'Bilgisayarda Chrome, Edge, Chromium veya Firefox bulunamadı. Çizim için Google Chrome kur.');
 export const haberHatasi = (h: NonNullable<BaglantiHaberi['hata']>): ArsHata => new ArsHata(hataKoduMu(h.kod) ? h.kod : 'ARS-802', h.ayrinti);
 /** Girişi başlatır ve kişinin giriş yapacağı sayfayı yeni sekmede açar. Sekme, tarayıcı engellemesin diye tıklama anında açılır. Döner: açılamadıysa kişinin basacağı adres, yoksa boş. */
 export async function girisAc(id: string): Promise<string> {
