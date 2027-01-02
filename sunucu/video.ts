@@ -1,7 +1,7 @@
 /** Tarayıcıdan gelen kareleri ve WAV'i tek FFmpeg sürecinde MP4'e çevirir. Kareler sıkıştırılmamış I420 gelir; yedek yolda JPEG'dir. Aynı anda tek video hazırlanır. */
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { basename, join } from 'node:path';
 import { ArsHata } from '../src/hatalar.ts';
@@ -9,6 +9,7 @@ import { EN_COK_SAHNE, FPS_LER, type Fps, icerikIzi, nesne, type Proje, TASLAK_I
 import { type KareTuru, olcekMi, OLCEKLER, type Olcu, olcuKur } from '../src/uretim/kare.ts';
 import { denetle, type Rapor } from './denetim.ts';
 import { diskDoldu, ffmpeg } from './ffmpeg.ts';
+import { yerineKoy } from './taslak.ts';
 
 /** Bu süre boyunca kare gelmezse iş durur; kapanan sekme FFmpeg'i açık bırakmaz. */
 export const BEKLEME = 90_000;
@@ -27,13 +28,13 @@ const RENK = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc',
 export const SES_KODU = ['-af', 'aresample=osf=s16:dither_method=triangular', '-c:a', 'aac', '-aac_coder', 'fast', '-b:a', '192k', '-ar', '48000'];
 /** Taslağın son videosu. iz: videonun yapıldığı andaki içerik; içerik değişince video eski sayılır. */
 export interface SonVideo { id: string; ad: string; rapor: Rapor; iz: string }
-/** Dosya adı kahramanın adını taşır. Windows'un kabul etmediği işaretler atılır, Türkçe harfler kalır. */
-export function videoAdi(ad: string, an: Date): string { const iki = (n: number) => String(n).padStart(2, '0'), temiz = [...ad.normalize('NFC')].filter((x) => x >= ' ' && !'\\/:*?"<>|'.includes(x)).join('').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 40).trim(); return `${temiz || 'Videom'} ${an.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${iki(an.getHours())}.${iki(an.getMinutes())}.${iki(an.getSeconds())}.mp4`; }
+/** Dosya adı kahramanın adını taşır. Windows'un kabul etmediği işaretler atılır, Türkçe harfler kalır. Uzun ad harf harf kesilir; yarım kalan emojiyle video indirilemez. */
+export function videoAdi(ad: string, an: Date): string { const iki = (n: number) => String(n).padStart(2, '0'), izinli = [...ad.normalize('NFC')].filter((x) => x >= ' ' && !'\\/:*?"<>|'.includes(x)).join('').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, ''), temiz = [...izinli].slice(0, 40).join('').trim(); return `${temiz || 'Videom'} ${an.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${iki(an.getHours())}.${iki(an.getMinutes())}.${iki(an.getSeconds())}.mp4`; }
 interface Is { id: string; taslak: string; iz: string; /** son karenin geldiği an */ son: number; klasor: string; cikti: string; fps: Fps; olcu: Olcu; tur: KareTuru; kareler: number; gelen: number; /** son paketin FFmpeg'e yazılması */ yazim: Promise<unknown>; kod: ReturnType<typeof ffmpeg> | null; durum: 'bekliyor' | 'suruyor' | 'bitiyor' | 'bitti' | 'iptal'; neden: 'ARS-502' | 'ARS-505' | 'ARS-506'; gozcu: NodeJS.Timeout | undefined }
 
 export class VideoIsleri {
-  private is: Is | null = null; private bitenler = new Map<string, string>(); private kok: string; private saat: () => number;
-  constructor(kok: string, saat: () => number = Date.now) { this.kok = kok; this.saat = saat; }
+  private is: Is | null = null; private bitenler = new Map<string, string>(); private kok: string; private saat: () => number; /** biten dosyayı yerine koyar; virüs tarayıcısı yeni videoyu tutuyorsa bekler */ private koy: typeof yerineKoy;
+  constructor(kok: string, saat: () => number = Date.now, koy: typeof yerineKoy = yerineKoy) { this.kok = kok; this.saat = saat; this.koy = koy; }
   /** Önceki açılıştan kalan yarım işleri temizler. */
   async temizle() { await rm(join(this.kok, 'gecici'), { recursive: true, force: true }).catch(() => undefined); }
   /** Sayfa yenilenince yarım kalan iş yeni videoyu bekletmez: aynı taslağın işi ve terk edilmiş iş düşer. */
@@ -63,7 +64,8 @@ export class VideoIsleri {
     const i = this.bul(id); if (i.durum !== 'suruyor' || !i.kod || i.gelen !== i.kareler) { await this.kapat(i); throw new ArsHata('ARS-501', `${i.gelen}/${i.kareler} kare geldi.`); } i.durum = 'bitiyor'; this.gozle(i, BITIS * i.olcu.olcek ** 2);
     try {
       i.kod.surec.stdin!.end(); await i.kod.bitis; const yol = join(i.klasor, 'video.mp4'), rapor = await denetle(yol, { fps: i.fps, kareler: i.kareler, en: i.olcu.en, boy: i.olcu.boy }); if (this.is !== i) throw new ArsHata(i.neden); if (!rapor.gecti) throw new ArsHata('ARS-504', rapor.sorunlar.join(' '));
-      await mkdir(join(i.cikti, '..'), { recursive: true }); await rename(yol, i.cikti); this.bitenler.set(id, i.cikti); i.durum = 'bitti'; const ad = basename(i.cikti); await writeFile(join(i.cikti, '..', 'son.json'), JSON.stringify({ id, ad, rapor, iz: i.iz } satisfies SonVideo)).catch((h: Error) => console.error(`Son video kaydı yazılamadı: ${h.message}`)); return { rapor, ad };
+      await mkdir(join(i.cikti, '..'), { recursive: true }); await this.koy(yol, i.cikti); this.bitenler.set(id, i.cikti); i.durum = 'bitti'; const ad = basename(i.cikti), kayit = join(i.cikti, '..', 'son.json'), yeni = `${kayit}.yeni`;
+      await writeFile(yeni, JSON.stringify({ id, ad, rapor, iz: i.iz } satisfies SonVideo)).then(() => this.koy(yeni, kayit)).catch((h: Error) => console.error(`Son video kaydı yazılamadı: ${h.message}`)); return { rapor, ad };
     } catch (h) { if (h instanceof ArsHata) throw h; if (this.is !== i) throw new ArsHata(i.neden); console.error((h as Error).message); throw new ArsHata(diskDoldu(h) ? 'ARS-106' : 'ARS-501'); } finally { await this.kapat(i); }
   }
   async iptal(id: string) { const i = this.is; if (i?.id === id) await this.kapat(i); }

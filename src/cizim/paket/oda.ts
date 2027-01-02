@@ -8,8 +8,8 @@ interface Yerlesim { s: number; en: number; boy: number; ufuk: number; ekran: Ku
 /** Bütün ölçüler s çarpanlı birimdedir. Dar ekranda telefon üstte, kâğıt alttadır. */
 function yerlestir(en: number, boy: number): Yerlesim {
   if (en < 700) {
-    const s = en / 640, W = 640, H = boy / s, ky = H * 0.452, ekranB = Math.min(ky - 62, (W * 0.52 * 16) / 9), ekranE = (ekranB * 9) / 16, ex = (W - ekranE) / 2, bos = ex - 18;
-    return { s, en: W, boy: H, ufuk: H * 0.385, dar: true, ekran: { x: ex, y: 28, en: ekranE, boy: ekranB }, kagit: { x: 16, y: ky, en: W - 32, boy: H - ky + 40 }, ic: { x: 46, y: ky + 30, en: W - 92, boy: Math.max(H * 0.502, H - ky - 46) }, lamba: [W - bos / 2 + 3, Math.min(110, ky * 0.2), kis((bos - 30) / 190, 0.4, 0.9)], isik: [bos / 2 - 2, ky * 0.36, kis((bos - 22) / 190, 0.35, 0.9)] };
+    const s = en / 640, W = 640, H = boy / s, ky = H * 0.4, ekranB = Math.min(ky - 62, (W * 0.52 * 16) / 9), ekranE = (ekranB * 9) / 16, ex = (W - ekranE) / 2, bos = ex - 18;
+    return { s, en: W, boy: H, ufuk: H * 0.333, dar: true, ekran: { x: ex, y: 28, en: ekranE, boy: ekranB }, kagit: { x: 16, y: ky, en: W - 32, boy: H - ky + 40 }, ic: { x: 46, y: ky + 30, en: W - 92, boy: Math.max(H * 0.502, H - ky - 46) }, lamba: [W - bos / 2 + 3, Math.min(110, ky * 0.2), kis((bos - 30) / 190, 0.4, 0.9)], isik: [bos / 2 - 2, ky * 0.36, kis((bos - 22) / 190, 0.35, 0.9)] };
   }
   const s = Math.min(boy / 900, en / 1180), W = en / s, H = boy / s, kagit: Kutu = { x: W * 0.02, y: H * 0.03, en: Math.min(W * 0.6, 1160), boy: H * 0.94 }, sag = kagit.x + kagit.en, bosluk = W - sag;
   const ekranB = Math.min(H * 0.68, (bosluk * 0.5 * 16) / 9), ekranE = (ekranB * 9) / 16, mx = sag + bosluk * 0.52, sagBos = W - mx - ekranE / 2 - 24, solBos = mx - ekranE / 2 - 24 - sag;

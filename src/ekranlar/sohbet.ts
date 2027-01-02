@@ -1,4 +1,4 @@
-/** Yardımcıyla sohbet. Kâğıdın üstünde durur; karakter ve video yandaki büyük ekranda görünmeye devam eder. */
+/** Yardımcıyla sohbet. Kâğıdın üstünde durur; karakter ve video yandaki büyük ekranda görünmeye devam eder. Telefonda bütün ekranı alır. */
 import { api } from '../api.ts';
 import { cerceveli } from '../cerceve.ts';
 import { dosyaSec, dugme, h } from '../dom.ts';
