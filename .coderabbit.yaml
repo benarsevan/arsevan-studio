@@ -14,7 +14,7 @@ reviews:
     - "!**/*.png"
     - "!**/*.wav"
   path_instructions:
-    - path: "sunucu/**"
+    - path: "{sunucu/**,vite.config.ts}"
       instructions: |
         Sunucu yalnız 127.0.0.1 adresini dinler. Dışarıya açan değişikliği bildir.
         Dosya yolu kullanıcıdan veya komuttan geliyorsa program klasörünün dışına çıkamaz.
